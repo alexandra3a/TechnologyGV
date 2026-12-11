@@ -209,21 +209,21 @@
                                 <p style="text-align: left">SEÑORES</p>
                             </td>
                             <td width="10" style="text-align: center;margin:0px;padding:0px;"> : </td>
-                            <td style="margin:0px;padding:0px;"><p style="text-align: left">{{ $oportunidad->Clientes->razon_social }}</p></td>
+                            <td style="margin:0px;padding:0px;"><p style="text-align: left">{{ ($oportunidad->Clientes->razon_social ?? "Sin cliente") }}</p></td>
                         </tr>
                         <tr>
                             <td width="105" style="margin:0px;padding:0px;">
                                 <p style="text-align: left">RUC</p>
                             </td>
                             <td width="10" style="text-align: center;margin:0px;padding:0px;"> : </td>
-                            <td style="margin:0px;padding:0px;"><p style="text-align: left">{{ $oportunidad->Clientes->ruc_dni }}</p></td>
+                            <td style="margin:0px;padding:0px;"><p style="text-align: left">{{ ($oportunidad->Clientes->ruc_dni ?? "") }}</p></td>
                         </tr>
                         <tr>
                             <td width="105" style="margin:0px;padding:0px;">
                                 <p style="text-align: left">CONTACTO</p>
                             </td>
                             <td width="10" style="text-align: center;margin:0px;padding:0px;"> : </td>
-                            <td style="margin:0px;padding:0px;"><p style="text-align: left">{{ $oportunidad->Contactos->nombres }} {{ $oportunidad->Contactos->apellidos }} - {{ $oportunidad->Contactos->celular }}</p></td>
+                            <td style="margin:0px;padding:0px;"><p style="text-align: left">{{ ($oportunidad->Contactos->nombres ?? "") }} {{ ($oportunidad->Contactos->apellidos ?? "") }} - {{ ($oportunidad->Contactos->celular ?? "") }}</p></td>
                         </tr>
                         <tr>
                             <td width="105" style="margin:0px;padding:0px;">
@@ -318,9 +318,9 @@
                     {{-- <tfoot class="tablefooter" style="border-style:solid;border-width:1px;">
                         <tr style="border:#000 1px !important;">
                             <td colspan="5" style="border:#000 1px !important;">
-                                <p style="text-align:right;"><strong>Sub Total {{ $oportunidad->Monedas->simbolo }}</strong></p>
-                                <p style="text-align:right;"><strong>Igv 18% {{ $oportunidad->Monedas->simbolo }}</strong></p>
-                                <p style="text-align:right;"><strong>Total {{ $oportunidad->Monedas->simbolo }}</strong></p>
+                                <p style="text-align:right;"><strong>Sub Total {{ ($oportunidad->Monedas->simbolo ?? "") }}</strong></p>
+                                <p style="text-align:right;"><strong>Igv 18% {{ ($oportunidad->Monedas->simbolo ?? "") }}</strong></p>
+                                <p style="text-align:right;"><strong>Total {{ ($oportunidad->Monedas->simbolo ?? "") }}</strong></p>
                             </td>
                             <td>
                                 <p style="text-align:center;"><strong>{{ number_format($sumasubtotal,2, '.', ',') }}</strong></p>
@@ -336,8 +336,8 @@
                         <tr>
                             <td colspan="6">
                                 <span style="font-size: 12px;">Precios no incluyen IGV.</span><br>
-                                <span style="font-size: 12px;">Forma de pago: {{ $oportunidad->FormasPago->forma_pago }}</span><br>
-                                <span style="font-size: 12px;">Validez de la cotización: {{ $cotizacion->TiemposValidez->descripcion }}</span><br>
+                                <span style="font-size: 12px;">Forma de pago: {{ ($oportunidad->FormasPago->forma_pago ?? "No especificada") }}</span><br>
+                                <span style="font-size: 12px;">Validez de la cotización: {{ ($cotizacion->TiemposValidez->descripcion ?? "No especificada") }}</span><br>
                             </td>
                         </tr>
                         <tr>
@@ -396,9 +396,9 @@
                     <tbody class="tablefooter" style="border-style:solid;border-width:1px;">
                         <tr style="border:#000 1px !important;">
                             <td colspan="5" style="border:#000 1px !important; width:90%;">
-                                <p style="text-align:right;"><strong>Sub Total {{ $oportunidad->Monedas->simbolo }}</strong></p>
-                                <p style="text-align:right;"><strong>Igv 18% {{ $oportunidad->Monedas->simbolo }}</strong></p>
-                                <p style="text-align:right;"><strong>Total {{ $oportunidad->Monedas->simbolo }}</strong></p>
+                                <p style="text-align:right;"><strong>Sub Total {{ ($oportunidad->Monedas->simbolo ?? "") }}</strong></p>
+                                <p style="text-align:right;"><strong>Igv 18% {{ ($oportunidad->Monedas->simbolo ?? "") }}</strong></p>
+                                <p style="text-align:right;"><strong>Total {{ ($oportunidad->Monedas->simbolo ?? "") }}</strong></p>
                             </td>
                             <td style="width: 10%;">
                                 <p style="text-align:right;"><strong>{{ number_format($sumasubtotal,2) }}</strong></p>
@@ -414,8 +414,8 @@
                         <tr>
                             <td colspan="6">
                                 <span style="font-size: 12px;">Precios no incluyen IGV.</span><br>
-                                <span style="font-size: 12px;">Forma de pago: {{ $oportunidad->FormasPago->forma_pago }}</span><br>
-                                <span style="font-size: 12px;">Validez de la cotización: {{ $cotizacion->TiemposValidez->descripcion }}</span><br>
+                                <span style="font-size: 12px;">Forma de pago: {{ ($oportunidad->FormasPago->forma_pago ?? "No especificada") }}</span><br>
+                                <span style="font-size: 12px;">Validez de la cotización: {{ ($cotizacion->TiemposValidez->descripcion ?? "No especificada") }}</span><br>
                             </td>
                         </tr>
                         <tr>
@@ -460,9 +460,9 @@
                         </tr>
                         <tr>
                             <td colspan="6">
-                                <span style="font-size: 12px">Contacto: {{ $ejecutiva->name }}</span><br>
-                                <span style="font-size: 12px">Correo: {{ $ejecutiva->email }}</span><br>
-                                <span style="font-size: 12px">Celular: {{ $ejecutiva->celular }}</span>
+                                <span style="font-size: 12px">Contacto: {{ ($ejecutiva->name ?? "No asignada") }}</span><br>
+                                <span style="font-size: 12px">Correo: {{ ($ejecutiva->email ?? "") }}</span><br>
+                                <span style="font-size: 12px">Celular: {{ ($ejecutiva->celular ?? "") }}</span>
                             </td>
                         </tr>
                     </tbody>

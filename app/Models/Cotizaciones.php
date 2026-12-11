@@ -37,6 +37,24 @@ class Cotizaciones extends Model
         return $this->belongsTo(Oportunidades::class,'oportunidades_id','id');
     }
 
+    public static function resolveForPreview($oportunidadId, $cotizacionId)
+    {
+        $query = self::with([
+            'Oportunidades.Clientes', 'Oportunidades.Contactos',
+            'Oportunidades.Monedas', 'Oportunidades.FormasPago', 'TiemposValidez',
+        ])->where('oportunidades_id', $oportunidadId)->where('state', 1);
+
+        $cotizacion = (clone $query)->whereKey($cotizacionId)->first();
+        // Older detail screens sent the opportunity ID in both URL segments.
+        if (!$cotizacion && (string) $oportunidadId === (string) $cotizacionId) {
+            $cotizacion = $query->orderByDesc('id')->first();
+        }
+
+        abort_unless($cotizacion && $cotizacion->Oportunidades, 404, 'No se encontró la cotización de esta oportunidad.');
+
+        return $cotizacion;
+    }
+
     public function Clientes(){
         return $this->hasMany(Clientes::class,'clientes_id','id');
     }

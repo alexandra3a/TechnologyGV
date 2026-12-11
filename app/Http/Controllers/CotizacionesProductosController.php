@@ -194,8 +194,9 @@ class CotizacionesProductosController extends Controller
     }
 
     public function preview($oportunidad_id, $cotizacion_id, Request $request){
-        $oportunidad = Oportunidades::find($oportunidad_id);
-        $cotizacion = Cotizaciones::find($cotizacion_id);
+        $cotizacion = Cotizaciones::resolveForPreview($oportunidad_id, $cotizacion_id);
+        $oportunidad = $cotizacion->Oportunidades;
+        $cotizacion_id = $cotizacion->id;
         $fechacotizacion = Carbon::parse($cotizacion->created_at)->format('Y-m-d');
         $fechas = new Fechas;
         $fecha = $fechas->getFechaLetras($fechacotizacion);
@@ -214,7 +215,7 @@ class CotizacionesProductosController extends Controller
         $pdf = PDF::loadView('cotizaciones.preview',compact('oportunidad','cotizacion','fecha','numero','productos','titulo','contenido','horario','piepagina','ejecutiva'));
         $pdf->getDomPDF()->set_option("enable_php", true);
 
-        return $pdf->stream('COTIZACION N° '.$cotizacion_id.' - '.$oportunidad->Clientes->razon_social.'  '.Carbon::now()->format('d-m-Y').'.pdf');
+        return $pdf->stream('COTIZACION N° '.$cotizacion_id.' - '.($oportunidad->Clientes->razon_social ?? 'Sin cliente').'  '.Carbon::now()->format('d-m-Y').'.pdf');
     }
     
     public function list(){

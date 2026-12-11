@@ -290,8 +290,10 @@ class CotizacionesController extends Controller
     }
 
     public function preview($oportunidad_id, $cotizacion_id){
-        $oportunidad = Oportunidades::find($oportunidad_id);
-        $cotizacion = Cotizaciones::find($cotizacion_id);
+        $cotizacion = Cotizaciones::resolveForPreview($oportunidad_id, $cotizacion_id);
+        $oportunidad = $cotizacion->Oportunidades;
+        $cotizacion_id = $cotizacion->id;
+        $ejecutiva = User::find($oportunidad->ejecutiva_ventas_id);
         $fechacotizacion = Carbon::parse($cotizacion->created_at)->format('Y-m-d');
         $fechas = new Fechas;
         $fecha = $fechas->getFechaLetras($fechacotizacion);
@@ -306,7 +308,7 @@ class CotizacionesController extends Controller
                         Validez de la Cotizacion: 05 dias o agotar Stock <br>
                         Ctas Bancos: BCP USD 194-9746079-1-50 / BCP SOLES 194-9850492-0-17
                     </p><br><p>De tener alguna consulta, comunicarse con: <br>".Auth::user()->name."<br>".Auth::user()->email."<br>".Auth::user()->celular."</p>";
-        $pdf = PDF::loadView('cotizaciones.preview',compact('oportunidad','cotizacion','fecha','numero','productos','titulo','contenido','horario','piepagina'));
+        $pdf = PDF::loadView('cotizaciones.preview',compact('oportunidad','cotizacion','fecha','numero','productos','titulo','contenido','horario','piepagina','ejecutiva'));
         return $pdf;
     }
 

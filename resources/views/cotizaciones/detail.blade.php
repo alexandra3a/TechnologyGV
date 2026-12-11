@@ -39,6 +39,8 @@
                 <div class="grid gap-6 mt-8 lg:grid-cols-2">
                     <div class="ergo-panel-card">
                         <input class="hidden" type="text" id="cotizaciones_id" name="cotizaciones_id" value="{{ $id }}">
+                        <input type="hidden" id="preview_oportunidad_id" value="{{ $oportunidad->id }}">
+                        <input type="hidden" id="preview_cotizacion_id" value="{{ $cotizacion->sortByDesc('id')->first()?->id }}">
                         <h3 class="ergo-panel-title">Datos del cliente</h3>
 
                         <div class="space-y-5">

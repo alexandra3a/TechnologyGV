@@ -885,8 +885,12 @@
     });
 
     function vistaPreviaCotizacion(){
-        var cotizaciones_id=$('#cotizaciones_id').val();
-        var oportunidad_id=cotizaciones_id;
+        var cotizaciones_id = $('#preview_cotizacion_id').length ? $('#preview_cotizacion_id').val() : $('#cotizaciones_id').val();
+        var oportunidad_id = $('#preview_oportunidad_id').length ? $('#preview_oportunidad_id').val() : cotizaciones_id;
+        if (!cotizaciones_id || !oportunidad_id) {
+            toastr.error('Guarde la cotización antes de abrir la vista previa.');
+            return;
+        }
         window.open('/vistaPreviaCotizacion/'+oportunidad_id+'/'+cotizaciones_id);
     }
 
