@@ -1,42 +1,15 @@
-<table id="tableOrdenVentaProductos" class="w-full mb-0 leading-normal rounded-l-lg shadow-sm table-fixed table-ergo">
-                <thead class="rounded-l-lg thead-ergo" id="cabeceraOrdenVentaProductos" style="height: 50px">
-                    <tr class="tr-ergo">
-                        <th class="px-3 py-3 text-xs tracking-wider text-center bg-white rounded-l-lg ergo-color-texto-cabecera" style="width: 10%">N°</th>
-                        <th class="px-3 py-3 text-xs tracking-wider text-center bg-white ergo-color-texto-cabecera" style="width: 30%">N° Orden Compra</th>
-                        <th class="px-3 py-3 text-xs tracking-wider text-center bg-white ergo-color-texto-cabecera w-50" style="width: 30%">Proveedor</th>
-                        <th class="px-3 py-3 text-xs tracking-wider text-center bg-white ergo-color-texto-cabecera w-50" style="width: 30%">Ejecutivo</th>
-                        <th class="px-3 py-3 text-xs tracking-wider text-center bg-white ergo-color-texto-cabecera w-50" style="width: 30%">Importe</th>
-                        <th class="px-3 py-3 text-xs tracking-wider text-center bg-white ergo-color-texto-cabecera w-50" style="width: 30%">Estado</th>
-                        <th class="px-3 py-3 text-xs tracking-wider text-center bg-white ergo-color-texto-cabecera w-50" style="width: 20%">Opciones</th>
-                    </tr>
-                </thead>
-                <tbody class="tbody-ergo" id=listaOrdenCompra>
-                    @php
-                        $i = $orden_compra->firstItem() - 1;
-                    @endphp
-                    @forelse ($orden_compra as $o)
-                    @php
-                        $i++;
-                    @endphp
-                    <tr class="ergo-border-top-width tr-ergo" id="pago{{ $o->id }}" data-pid="{{ $o->id }}">
-                        <td class="px-3 py-3 text-sm tracking-wider border-gray-200 rounded-l-lg border-b-1 ergo-bg-white" ><p class="text-center text-gray-900 whitespace-no-wrap">{{ $i }}</p></td>
-                        <td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap">{{ $o->id }}</p></td>
-                        
-                        <td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap">{{ $o->proveedor }}</p></td>
-                        <td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap">{{ $o->ejecutivo }}</p></td>
-                        <td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap">{{ $o->importe_total }}</p></td>
-                        <td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap">{{ $o->Estados->estado }}</p></td>
-                        <td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  >
-                            <div class="flex items-center">
-                                <div class="ml-4 text-sm">
-                                    <a class="mr-4" href="{{url('detalleOrdenCompra',array($o->id))}}"><i class="fi fi-rr-eye"></i></a> 
-                                    <button class="ml-4" onclick="eliminarOrdebCompra({{ $o->id }});"><i class="fi fi-rr-trash"></i></button>
-                                </div>
-                            </div>
-                        </td>
-                    </tr>
-                    @empty
-<tr><td colspan="7" class="ergo-empty-state">No se encontraron órdenes de compra.</td></tr>
-@endforelse
-                </tbody>
-            </table>
+<table class="w-full table-ergo ergo-table-modern">
+    <thead class="thead-ergo"><tr><th class="ergo-table-cell">Nro</th><th class="ergo-table-cell">Orden</th><th class="ergo-table-cell">Proveedor / RUC</th><th class="ergo-table-cell">Fecha</th><th class="ergo-table-cell">Total</th><th class="ergo-table-cell">Estado</th><th class="ergo-table-cell">Opciones</th></tr></thead>
+    <tbody class="tbody-ergo">
+    @forelse($orden_compra as $orden)
+        <tr class="tr-ergo ergo-hover-row"><td class="ergo-table-cell">{{ $orden_compra->firstItem() + $loop->index }}</td>
+            <td class="ergo-table-cell">{{ $orden->numero ?: str_pad($orden->id, 6, '0', STR_PAD_LEFT) }}</td>
+            <td class="ergo-table-cell"><p class="font-semibold">{{ $orden->proveedor }}</p><p>{{ $orden->ruc }}</p></td>
+            <td class="ergo-table-cell">{{ $orden->created_at?->format('d/m/Y') }}</td>
+            <td class="ergo-table-cell text-right">{{ $orden->Monedas->simbolo ?? '' }} {{ number_format($orden->monto_total ?? 0, 2) }}</td>
+            <td class="ergo-table-cell"><span class="ergo-status-pill">{{ $orden->Estados->estado ?? 'Sin estado' }}</span></td>
+            <td class="ergo-table-cell"><a class="ergo-icon-btn" href="{{ route('showOrdenCompra', $orden->id) }}" title="Ver detalle y seguimiento"><i class="fi fi-rr-eye"></i></a></td>
+        </tr>
+    @empty<tr><td colspan="7" class="ergo-empty-state">No se encontraron órdenes con los filtros actuales.</td></tr>@endforelse
+    </tbody>
+</table>

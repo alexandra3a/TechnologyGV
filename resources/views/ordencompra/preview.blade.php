@@ -283,7 +283,7 @@
                                     <p style="text-align:center;">{{ $p->cantidad }}</p>
                                 </td>
                                 <td style="width: 55%">
-                                    <span style="text-align:left;">{{ strtoupper($p->Productos->producto) }}</span>
+                                    <span style="text-align:left;">{{ strtoupper($p->Productos->producto ?? "Producto no disponible") }}</span>
                                     {{--@isset($p->Productos->descripcion)
                                         <br>
                                         <span style="font-size: 10px;">Caracteristicas: {{ $p->Productos->descripcion }}</span>
@@ -322,9 +322,9 @@
                     <tbody class="tablefooter" style="border-style:solid;border-width:1px;">
                         <tr style="border:#000 1px !important;">
                             <td colspan="5" style="border:#000 1px !important; width:90%;">
-                                <p style="text-align:right;"><strong>Sub Total {{ $ordencompra->Monedas->simbolo }}</strong></p>
-                                <p style="text-align:right;"><strong>Igv 18% {{ $ordencompra->Monedas->simbolo }}</strong></p>
-                                <p style="text-align:right;"><strong>Total {{ $ordencompra->Monedas->simbolo }}</strong></p>
+                                <p style="text-align:right;"><strong>Sub Total {{ ($ordencompra->Monedas->simbolo ?? "") }}</strong></p>
+                                <p style="text-align:right;"><strong>Igv 18% {{ ($ordencompra->Monedas->simbolo ?? "") }}</strong></p>
+                                <p style="text-align:right;"><strong>Total {{ ($ordencompra->Monedas->simbolo ?? "") }}</strong></p>
                             </td>
                             <td style="width: 10%;">
                                 <p style="text-align:right;"><strong>{{ number_format($sumasubtotal,2) }}</strong></p>

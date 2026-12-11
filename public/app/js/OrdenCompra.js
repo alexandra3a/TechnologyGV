@@ -1,235 +1,180 @@
-
-function nuevaOrden() {
-    arrpagosg = [];
-    $('#listaOrdenVentaProductos :checked').map(function (index, elem) {
-        arrpagosg.push($(this).data('pid'));
-        return elem; 
-    });
-    $.ajax({
-        type: "post",
-        url: "/getOrdenProductos",
-        data: {
-            '_token': $('input[name=_token]').val(),
-            'ordenventaproductos_id': arrpagosg,
-        },
-        //dataType: "dataType",
-        success: function (response) {
-            if (response.state==1) {
-                toastr.success(response.message);
-                console.log(arrpagosg);
-                $('#listaordenproductos').html(response.view);
-                $("#nuevasordenescompras").removeClass('hidden');
-                $("#ordenescompras").addClass('hidden');
-            }else{
-                toastr.success(response.error);
-                $("#nuevasordenescompras").addClass('hidden');
-                $("#ordenescompras").removeClass('hidden');
-            }
+(function (root) {
+    'use strict';
+    function money(value) { return Math.round((value + Number.EPSILON) * 100) / 100; }
+    function amounts(quantity, cost) {
+        quantity = Number(quantity); cost = Number(cost);
+        if (!Number.isFinite(quantity) || !Number.isFinite(cost) || quantity < 0 || cost < 0) {
+            return { subtotal: 0, tax: 0, total: 0 };
         }
-    });
-}
-
-
-$(document).on('click','#btnGuardarOrdenCompra',function(){
-    console.log('click en btn nueva cotizacion');
-    guardarOrdenCompra();
-    $("#nuevasordenescompras").addClass('hidden');
-    $("#ordenescompras").removeClass('hidden');
-});
-
-function guardarOrdenCompra(){
-    var proveedores = $("#proveedor").val();
-    var ruc = $("#ruc").val();
-    var ejecutivos_proveedores = $("#ejecutivos_proveedores").val();
-    var numero_cuenta_proveedores = $("#numero_cuenta_proveedores").val();
-    var comentario = $("#comentario").val();
-    var monedas_id = $("#monedas_id").val();
-    arrpagosg = [];
-    $('#listaOrdenVentaProductos :checked').map(function (index, elem) {
-        arrpagosg.push($(this).data('pid'));
-        return elem; 
-    });
-    $.ajax({
-        type: "post",
-        url: "/storeOrdenCompra",
-        data: {
-            '_token': $('input[name=_token]').val(),
-            'proveedores': proveedores,
-            'ruc': ruc,
-            'ejecutivos_proveedores': ejecutivos_proveedores,
-            'numero_cuenta_proveedores': numero_cuenta_proveedores,
-            'comentario': comentario,
-            'monedas_id': monedas_id,
-            'ordenventaproductos_id':arrpagosg,
-        },
-        //dataType: "dataType",
-        success: function (response) {
-            if (response.state==1) {
-                toastr.success(response.message);
-                location.href = "/OrdenVenta";
-            }else{
-                toastr.success(response.error);
-            }
-        }
-    });
-}
-
-function calcularImporteOrdenCompraProducto(id){
-    var cantidad = parseInt($('#cantidad'+id).val());
-    var costo = parseFloat($('#costocompra'+id).val());
-    var importe_sub = 0.00;
-    var igv=18;
-    var importe_igv = 0.00;
-    var importe_total = 0.00;
-
-    if(cantidad != 0 && costo != 0 ){
-        importe_sub = round((costo*cantidad),2);
-        importe_igv = round((importe_sub*igv/100));
-        importe_total = round((importe_sub+importe_igv));
+        var subtotal = money(quantity * cost);
+        var tax = money(subtotal * 0.18);
+        return { subtotal: subtotal, tax: tax, total: money(subtotal + tax) };
     }
-    //$("#precio"+id).val(precio);
-    $("#importe"+id).val(importe_sub);
-    //actualizarImporteCotizacionProducto(id);
-    setTimeout(actualizarImporteCotizacionProducto, 1000, id);
-}
-
-function actualizarImporteCotizacionProducto(id){
-    var cantidad = $('#cantidad'+id).val();
-    var costo = $('#costocompra'+id).val();
-    var orden_compra_id = $('#orden_compra_id').val();
-    if(cantidad != 0 && costo != 0 ){
-        $.ajax({
-            type: "post",
-            url: "/updateOrdenCompraProducto",
-            data: {
-                '_token': $('input[name=_token]').val(),
-                'orden_compra_producto_id': id,
-                'orden_compra_id': orden_compra_id,
-                'cantidad': cantidad,
-                'costo': costo,
-            },
-            //dataType: "dataType",
-            success: function (response) {
-                if (response.state==1) {
-                    //toastr.success(response.message);
-                    var i=0;
-                    var cotizacionesproductos = response.cotizacionesproductos;
-                    var cantidad=0;
-                    var costo=0;
-                    var margen=0;
-                    var precio=0;
-                    var importe=0;
-                    var stock="";
-                    var listaCotizacionProducto = cotizacionesproductos.map(function (cotizacionproducto) {
-                        i++;
-                        if(cotizacionproducto.cantidad!=null || cotizacionproducto.cantidad!=''){
-                            cantidad=cotizacionproducto.cantidad;
-                        }
-                        
-                        if(cotizacionproducto.costo!=null || cotizacionproducto.costo!=''){
-                            costo=cotizacionproducto.costo;
-                        }
-                        
-                        if(cotizacionproducto.margen_ganancia!=null || cotizacionproducto.margen_ganancia!=''){
-                            margen=cotizacionproducto.margen_ganancia;
-                        }
-                        
-                        if(cotizacionproducto.precio!=null || cotizacionproducto.precio!=''){
-                            precio=cotizacionproducto.precio;
-                        }
-                        
-                        if(cotizacionproducto.importe_subtotal!=null || cotizacionproducto.importe_subtotal!=''){
-                            importe=cotizacionproducto.importe_subtotal;
-                        }
-                        
-                        if(cotizacionproducto.stock!=null || cotizacionproducto.stock!=''){
-                            stock=cotizacionproducto.stock;
-                        }
-
-                        return '<tr class="ergo-border-top-width tr-ergo" id="cotizacionproducto'+cotizacionproducto.id+'">'+
-                                '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 rounded-l-lg border-b-1 ergo-bg-white" ><p class="text-center text-gray-900 whitespace-no-wrap">'+i+'</p></td>'+
-                                '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap"><input type="text" class="w-full ergo-disabled" style="background: #e7e7e7" value="'+cotizacionproducto.descripcion_producto+'"/></p></td>'+
-                                '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap"><input type="text" class="w-full" style="background: #e7e7e7" id="stock'+cotizacionproducto.id+'" value="'+stock+'" oninput="actualizarImporteCotizacionProducto('+cotizacionproducto.id+');"/></p></td>'+
-                                '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap"><input type="number" class="w-full" style="background: #e7e7e7" id="cantidad'+cotizacionproducto.id+'" value="'+cantidad+'" oninput="calcularPrecioCotizacionProducto('+cotizacionproducto.id+');"/></p></td>'+
-                                '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap"><input type="number" class="w-full" style="background: #e7e7e7" id="costo'+cotizacionproducto.id+'" value="'+costo+'" oninput="calcularPrecioCotizacionProducto('+cotizacionproducto.id+');"/></p></td>'+
-                                '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap"><input type="number" class="w-full" style="background: #e7e7e7" id="margen'+cotizacionproducto.id+'" value="'+margen+'" oninput="calcularPrecioCotizacionProducto('+cotizacionproducto.id+');"/></p></td>'+
-                                '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap"><input type="number" class="w-full" style="background: #e7e7e7" id="precio'+cotizacionproducto.id+'" value="'+precio+'" onchange="calcularMargenCotizacionProducto('+cotizacionproducto.id+')"/></p></td>'+
-                                '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap"><input type="number" class="w-full" style="background: #e7e7e7" id="importe'+cotizacionproducto.id+'" value="'+importe+'" onchange="calcularImporteCotizacionProducto('+cotizacionproducto.id+')"/></p></td>'+
-                                '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap">'+
-                                    '<button class="mr-4" onclick="actualizarImporteCotizacionProducto('+cotizacionproducto.id+');"><i class="fi fi-rr-disk"></i></button>'+
-                                    '<button class="mr-4 ml-4" onclick="comentarCotizacionProducto('+cotizacionproducto.id+');"><i class="fi fi-rr-comment-alt"></i></button>'+
-                                    '<button class="ml-4" onclick="eliminarCotizacionProducto('+cotizacionproducto.id+');"><i class="fi fi-rr-trash"></i></button>'+
-                                '</p></td>'+
-                            '</tr>';
-                    });
-                    $("#listaCotizacionesProductos").html(listaCotizacionProducto);
-                }else{
-                    toastr.success(response.error);
-                }
-            }
+    function totals(lines) {
+        return lines.reduce(function (result, line) {
+            var amount = amounts(line.cantidad, line.costo);
+            result.subtotal = money(result.subtotal + amount.subtotal);
+            result.tax = money(result.tax + amount.tax);
+            result.total = money(result.total + amount.total);
+            return result;
+        }, { subtotal: 0, tax: 0, total: 0 });
+    }
+    if (typeof module === 'object' && module.exports) {
+        module.exports = { amounts: amounts, totals: totals };
+        return;
+    }
+    var $ = root.jQuery;
+    var selected = new Map();
+    var pendingRequest;
+    var pendingVersion = 0;
+    var pendingTimer;
+    var saving = false;
+    function csrf() { return $('meta[name=csrf-token]').attr('content') || $('input[name=_token]').val(); }
+    function escape(value) {
+        return String(value == null ? '' : value).replace(/[&<>"']/g, function (char) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char];
         });
     }
-}
-
-//VISTA PREVIA
-$(document).on('click','#btnVistaPreviaOrdenCompra',function(){
-    console.log('click en btn vista previa compra');
-    vistaPreviaOrdenCompra();
-});
-
-function vistaPreviaOrdenCompra(){
-    var orden_compra_id=$('#orden_compra_id').val();
-    window.open('/vistaPreviaOrdenCompra/'+orden_compra_id);
-}
-$(document).on('click','#btnVistaPreviaOrdenVenta',function(){
-    console.log('click en btn vista previa orden venta');
-    vistaPreviaOrdenVenta();
-});
-
-function vistaPreviaOrdenVenta(){
-    var orden_venta_id=$('#orden_venta_id').val();
-    window.open('/vistaPreviaOrdenVenta/'+orden_venta_id);
-}
-     
-//ACTUALIZAR
-$(document).on('click','#btnActualizarOrdenVenta',function(){
-    console.log('click en btn actualizar Orden de Venta');
-    var id = $(this).attr("data-type");
-   var orden_venta_id=$('#orden_venta_id').val();
-    var estados_id=$('#estados_id').val();
-    $.ajax({
-        type: "post",
-        url: "/updateOrdenVenta",
-        data: {
-            '_token': $('input[name=_token]').val(),
-            'orden_venta_id': orden_venta_id,
-            'estados_id': estados_id,
-        },
-        //dataType: "dataType",
-        success: function (response) {
-            
+    function errors(xhr) {
+        var response = xhr.responseJSON || {};
+        var messages = response.errors ? Object.values(response.errors).flat() : [response.message || 'No se pudo guardar la orden. Intente nuevamente.'];
+        if (xhr.status === 401 || xhr.status === 419) messages = ['La sesión venció. Recargue la página para continuar.'];
+        $('#purchase-errors').removeClass('hidden').html(messages.map(function (message) { return '<p>' + escape(message) + '</p>'; }).join('')).trigger('focus');
+    }
+    function lines() {
+        return $('#purchase-selected .js-purchase-line').map(function () {
+            var $row = $(this);
+            return { id: Number($row.attr('data-line-id')), cantidad: $row.find('.js-purchase-quantity').val(), costo: $row.find('.js-purchase-cost').val() };
+        }).get();
+    }
+    function refreshTotals() {
+        var data = lines();
+        $('#purchase-selected .js-purchase-line').each(function (index) {
+            $(this).find('.js-purchase-subtotal').text(amounts(data[index].cantidad, data[index].costo).subtotal.toFixed(2));
+        });
+        var sum = totals(data);
+        $('#purchase-subtotal').text(sum.subtotal.toFixed(2));
+        $('#purchase-tax').text(sum.tax.toFixed(2));
+        $('#purchase-total').text(sum.total.toFixed(2));
+    }
+    function updateButtons() {
+        $('#purchase-pending-table [data-pending-id]').each(function () {
+            var added = selected.has(Number($(this).attr('data-pending-id')));
+            $(this).find('.js-purchase-add').prop('disabled', added)
+                .attr('aria-label', added ? 'Producto agregado' : 'Agregar producto')
+                .attr('title', added ? 'Producto agregado' : 'Agregar producto')
+                .html('<i class="fi ' + (added ? 'fi-rr-check' : 'fi-rr-plus') + '"></i>');
+        });
+    }
+    function renderSelection() {
+        // Persist quantity/cost edits before re-rendering after an add or remove.
+        lines().forEach(function (line) {
+            if (selected.has(line.id)) Object.assign(selected.get(line.id), line);
+        });
+        $('#purchase-selected').html(Array.from(selected.values()).map(function (line) {
+            return '<tr class="js-purchase-line tr-ergo" data-line-id="' + line.id + '">' +
+                '<td class="ergo-table-cell">' + escape(line.name) + '<p class="ergo-page-copy">' + escape(line.part) + '</p></td>' +
+                '<td class="ergo-table-cell"><input type="number" class="ergo-field-input js-purchase-quantity" required min="0.001" step="0.001" max="' + line.max + '" value="' + escape(line.cantidad) + '" aria-label="Cantidad de ' + escape(line.name) + '"></td>' +
+                '<td class="ergo-table-cell"><input type="number" class="ergo-field-input js-purchase-cost" required min="0.00001" step="0.00001" max="999999999" value="' + escape(line.costo) + '" aria-label="Costo unitario de ' + escape(line.name) + '"></td>' +
+                '<td class="ergo-table-cell js-purchase-subtotal"></td><td class="ergo-table-cell"><button type="button" class="ergo-icon-btn ergo-icon-btn-danger js-purchase-remove" title="Quitar producto"><i class="fi fi-rr-trash"></i></button></td></tr>';
+        }).join('') || '<tr><td colspan="5" class="ergo-empty-state">Agrega al menos un producto pendiente.</td></tr>');
+        updateButtons();
+        refreshTotals();
+    }
+    function loadPending(page) {
+        var version = ++pendingVersion;
+        clearTimeout(pendingTimer);
+        if (pendingRequest) pendingRequest.abort();
+        $('#purchase-pending-table').attr('aria-busy', 'true');
+        pendingRequest = $.ajax({ url: '/OrdenCompra/pendientes', dataType: 'json', data: { search: $('#purchase-pending-search').val(), page: page || 1 } })
+            .done(function (response) {
+                if (version !== pendingVersion) return;
+                $('#purchase-pending-table').html(response.tabla);
+                $('#purchase-pending-pagination').html(response.paginacion);
+                updateButtons();
+            }).fail(function (xhr, status) {
+                if (version === pendingVersion && status !== 'abort') toastr.error('No se pudieron cargar los productos pendientes.');
+            }).always(function () {
+                if (version === pendingVersion) $('#purchase-pending-table').removeAttr('aria-busy');
+            });
+    }
+    $(document).on('click', '.js-purchase-add', function () {
+        var $row = $(this).closest('[data-pending-id]');
+        var id = Number($row.attr('data-pending-id'));
+        if (selected.has(id)) return;
+        if (selected.size >= 200) { toastr.error('Agregue hasta 200 productos por orden.'); return; }
+        var currency = $row.attr('data-currency');
+        if (!currency) { toastr.error('El producto no tiene una moneda vinculada. Revise su orden de venta.'); return; }
+        if (!$('#purchase-currency').val()) $('#purchase-currency').val(currency);
+        if (String($('#purchase-currency').val()) !== String(currency)) {
+            toastr.error('Los productos deben tener la misma moneda que la orden.'); return;
+        }
+        selected.set(id, { id: id, name: $row.attr('data-product'), part: $row.attr('data-part'),
+            cantidad: $row.attr('data-quantity'), max: Number($row.attr('data-quantity')),
+            costo: $row.attr('data-cost'), currency: currency });
+        renderSelection();
+    });
+    $(document).on('click', '.js-purchase-remove', function () {
+        selected.delete(Number($(this).closest('[data-line-id]').attr('data-line-id')));
+        renderSelection();
+    });
+    $(document).on('input', '.js-purchase-quantity, .js-purchase-cost', refreshTotals);
+    $(document).on('change', '#purchase-supplier', function () {
+        $('#purchase-supplier-ruc').text('RUC: ' + ($(this).find(':selected').attr('data-ruc') || ''));
+    });
+    $(document).on('change', '#purchase-currency', function () {
+        if (selected.size && Array.from(selected.values()).some(function (line) { return String(line.currency) !== String($('#purchase-currency').val()); })) {
+            $('#purchase-currency').val(Array.from(selected.values())[0].currency);
+            toastr.error('Quite los productos seleccionados antes de cambiar la moneda.');
         }
     });
-});
-
-//SEARCH
-function buscarOrdenVenta() {
-    var termino = $("#buscadorordenventa").val();
-    $.ajax({
-        type: "post",
-        url: "/searchOrdenVenta",
-        data: {
-            '_token': $('input[name=_token]').val(),
-            'termino': termino,
-        },
-        success: function (response) {
-            console.log(response);
-            if (response.state==1) {
+    $(document).on('input', '#purchase-pending-search', function () {
+        ++pendingVersion;
+        if (pendingRequest) pendingRequest.abort();
+        clearTimeout(pendingTimer);
+        pendingTimer = setTimeout(function () { loadPending(1); }, 300);
+    });
+    $(document).on('keydown', '#purchase-pending-search', function (event) {
+        if (event.key === 'Enter') { event.preventDefault(); loadPending(1); }
+    });
+    $(document).on('click', '#purchase-pending-pagination a', function (event) {
+        event.preventDefault();
+        loadPending(Number(new URL(this.href, root.location.href).searchParams.get('page')) || 1);
+    });
+    $(document).on('submit', '#purchaseOrderForm', function (event) {
+        event.preventDefault();
+        if (saving || !this.reportValidity()) return;
+        var $form = $(this);
+        var payload = {};
+        $form.serializeArray().forEach(function (field) { payload[field.name] = field.value; });
+        payload._token = csrf();
+        payload.lineas = lines();
+        if (!payload.lineas.length) { errors({ responseJSON: { message: 'Agregue al menos un producto a la orden.' } }); return; }
+        saving = true;
+        $form.find('[type=submit]').prop('disabled', true);
+        $('#purchase-errors').addClass('hidden').empty();
+        $.ajax({ type: 'POST', url: $form.attr('action'), dataType: 'json', headers: { Accept: 'application/json' }, data: payload })
+            .done(function (response) {
+                if (response.state !== 1) { errors({ responseJSON: response }); return; }
                 toastr.success(response.message);
-                var i=0;
-                var ordenventa = response.tabla;
-                $("#listaOrdenVenta").html(ordenventa);
-            }
-        }
+                if (response.url) root.location.assign(response.url);
+                else root.location.reload();
+            }).fail(errors).always(function () {
+                saving = false;
+                $form.find('[type=submit]').prop('disabled', false);
+            });
     });
-}
+    // Keep the sale-order actions used by the existing detail screen.
+    $(document).on('click', '#btnVistaPreviaOrdenVenta', function () {
+        root.open('/vistaPreviaOrdenVenta/' + $('#orden_venta_id').val());
+    });
+    $(document).on('click', '#btnActualizarOrdenVenta', function () {
+        var $button = $(this).prop('disabled', true);
+        $.ajax({ type: 'POST', url: '/updateOrdenVenta', dataType: 'json', data: {
+            _token: csrf(), orden_venta_id: $('#orden_venta_id').val(), estados_id: $('#estados_id').val()
+        } }).done(function (response) { toastr.success(response.message || 'Orden actualizada.'); })
+            .fail(function () { toastr.error('No se pudo actualizar la orden de venta.'); })
+            .always(function () { $button.prop('disabled', false); });
+    });
+    $(function () { if ($('#purchaseOrderForm').length) refreshTotals(); });
+})(typeof window === 'undefined' ? globalThis : window);

@@ -87,6 +87,9 @@ class PurchaseOrders
             $lines = $this->lines($order);
             $sourceIds = $modern ? $lines->pluck('orden_venta_producto_id') : $lines->pluck('id');
             $sources = OrdenVentaProductos::whereIn('id', $sourceIds)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            if ($sources->count() !== $sourceIds->unique()->count()) {
+                $this->invalid('lineas', 'No se encontró una de las líneas de venta originales de esta compra.');
+            }
             $order = OrdenCompra::where('state', 1)->lockForUpdate()->findOrFail($order->id);
             $lines = $this->lines($order)->keyBy('id');
             $ids = collect($data['lineas'])->pluck('id')->map(fn ($id) => (int) $id)->sort()->values()->all();
@@ -137,6 +140,9 @@ class PurchaseOrders
         $order->monto_subtotal = round($lines->sum('importe_subtotal'), 2);
         $order->monto_igv = round($lines->sum('importe_igv'), 2);
         $order->monto_total = round($lines->sum('importe_total'), 2);
+        if ($order->monto_total > 999999999999.99) {
+            $this->invalid('lineas', 'El total de la orden supera el máximo permitido. Divida la compra en varias órdenes.');
+        }
         $order->save();
     }
 
@@ -147,6 +153,9 @@ class PurchaseOrders
         $detail->importe_subtotal = round((float) $line['cantidad'] * (float) $line['costo'], 2);
         $detail->importe_igv = round($detail->importe_subtotal * 0.18, 2);
         $detail->importe_total = round($detail->importe_subtotal + $detail->importe_igv, 2);
+        if (!is_finite($detail->importe_total) || $detail->importe_total > 999999999999.99) {
+            $this->invalid('lineas', 'El importe de un producto supera el máximo permitido. Revise la cantidad y el costo.');
+        }
     }
 
     private function event(OrdenCompra $order, int $userId, string $description): void

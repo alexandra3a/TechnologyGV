@@ -15,7 +15,7 @@ return new class extends Migration {
                 $table->text('comentario')->nullable();
             }
         });
-        Schema::create('orden_compra_detalles', function (Blueprint $table) {
+        if (!Schema::hasTable('orden_compra_detalles')) Schema::create('orden_compra_detalles', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('orden_compra_id')->index();
             $table->unsignedBigInteger('orden_venta_producto_id')->index();
@@ -28,7 +28,7 @@ return new class extends Migration {
             $table->timestamps();
             $table->unique(['orden_compra_id', 'orden_venta_producto_id'], 'compra_linea_unica');
         });
-        Schema::create('orden_compra_eventos', function (Blueprint $table) {
+        if (!Schema::hasTable('orden_compra_eventos')) Schema::create('orden_compra_eventos', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('orden_compra_id')->index();
             $table->unsignedBigInteger('usuarios_id')->nullable();

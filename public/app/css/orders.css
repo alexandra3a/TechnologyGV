@@ -1,0 +1,18 @@
+.ergo-orders .ergo-table-modern .tbody-ergo {
+    height: auto;
+    min-height: 0;
+}
+
+.ergo-orders .ergo-table-modern {
+    margin: 0;
+    min-width: 720px;
+}
+
+.ergo-orders .ergo-table-cell input[type="number"] {
+    min-width: 100px;
+}
+
+.ergo-orders .ergo-table-header {
+    flex-wrap: wrap;
+    align-items: flex-start;
+}

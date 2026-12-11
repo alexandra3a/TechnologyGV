@@ -34,6 +34,12 @@
             var currentVersion = ++version;
             if (request) request.abort();
             var data = { search: ($(input).val() || '').trim(), page: nextPage || 1 };
+            if (module === 'OrdenVenta' || module === 'OrdenCompra') {
+                ['estado', 'proveedor_id', 'desde', 'hasta'].forEach(function (filter) {
+                    var value = $('#filtro' + filter + module).val();
+                    if (value) data[filter] = value;
+                });
+            }
             var quotation = module === 'Cotizaciones';
             var client = module === 'Clientes';
             if (quotation || client) {
@@ -80,6 +86,9 @@
         }
 
         window['buscar' + config[2]] = function () { load(1); };
+        if (module === 'OrdenVenta' || module === 'OrdenCompra') {
+            $(document).on('change', '.js-order-filters[data-module="' + module + '"] select, .js-order-filters[data-module="' + module + '"] input', function () { load(1); });
+        }
         $(document).on('click', pagination + ' a', function (event) {
             event.preventDefault();
             load(Number(new URL(this.href, window.location.href).searchParams.get('page')) || 1);

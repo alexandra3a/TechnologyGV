@@ -147,9 +147,13 @@ class OrdenVentaController extends Controller
 	public function update(Request $request){
         $message='La orden de venta fue creada con éxito!!';
         $error='Error al crear Orden venta...';
-        $orden_venta_id = $request->orden_venta_id;
+        $data = $request->validate([
+            'orden_venta_id' => ['required', 'integer'],
+            'estados_id' => ['required', 'integer', \Illuminate\Validation\Rule::exists('estados', 'id')->where('state', 1)],
+        ]);
+        $orden_venta_id = $data['orden_venta_id'];
         
-        $orden_venta = OrdenVenta::find($orden_venta_id);
+        $orden_venta = OrdenVenta::where('state', 1)->findOrFail($orden_venta_id);
         $orden_venta->estados_id=$request->estados_id;
         $orden_venta->save();
 
@@ -184,14 +188,15 @@ class OrdenVentaController extends Controller
 
     public function preview($id, Request $request){
 
-        $orden_venta= OrdenVenta::find($request->id);
-        $oportunidad = Oportunidades::find($orden_venta->cotizaciones_id);
-        $cotizacion = Cotizaciones::find($orden_venta->cotizaciones_id);
+        $orden_venta = OrdenVenta::with('Cotizaciones.Oportunidades')->where('state', 1)->findOrFail($id);
+        $cotizacion = $orden_venta->Cotizaciones;
+        $oportunidad = $cotizacion?->Oportunidades;
+        abort_unless($oportunidad, 404, 'La orden no tiene una cotización vinculada.');
         $fechacotizacion = Carbon::parse($cotizacion->created_at)->format('Y-m-d');
         $fechas = new Fechas;
         $fecha = $fechas->getFechaLetras($fechacotizacion);
         $numero = str_pad($orden_venta->id,6,"0",STR_PAD_LEFT);
-        $productos = CotizacionesProductos::where('cotizaciones_id',$orden_venta->cotizaciones_id)->get();
+        $productos = CotizacionesProductos::where('cotizaciones_id', $cotizacion->id)->where('state', 1)->with('Productos')->get();
         $ejecutiva = User::find($oportunidad->ejecutiva_ventas_id);
         $titulo ="ORDEN VENTA N° ".$numero;
         $horario ="Horario de atención: De Lunes a Viernes de 9am a 7pm y Sábado de 9am a 1pm.";

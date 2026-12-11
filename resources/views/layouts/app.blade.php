@@ -69,7 +69,7 @@
         <script src="{{ asset('/app/js/Proveedores.js') }}?v={{ filemtime(public_path('app/js/Proveedores.js')) }}" ></script>
         <script src="{{ asset('/app/js/Oportunidades.js') }}?v={{ filemtime(public_path('app/js/Oportunidades.js')) }}" ></script>
         <script src="{{ asset('/app/js/Cotizaciones.js') }}?v={{ filemtime(public_path('app/js/Cotizaciones.js')) }}" ></script>
-        <script src="{{ asset('/app/js/OrdenCompra.js') }}" ></script>
+        <script src="{{ asset('/app/js/OrdenCompra.js') }}?v={{ filemtime(public_path('app/js/OrdenCompra.js')) }}" ></script>
         
         
         <!-- Tippy js -->
@@ -84,6 +84,9 @@
         <!-- Styles -->
         <link rel="stylesheet" href="{{ asset('/app/css/styleBootstrap.css') }}">
         <link rel="stylesheet" href="{{ asset('/app/css/styleErgo.css') }}">
+        @if(request()->routeIs('ordencompra*', 'showOrdenCompra', 'ordenventa', 'showOrdenVenta', 'productoscomprarproveedores'))
+            <link rel="stylesheet" href="{{ asset('/app/css/orders.css') }}?v={{ filemtime(public_path('app/css/orders.css')) }}">
+        @endif
 
     </head>
     <body class="font-sans antialiased">

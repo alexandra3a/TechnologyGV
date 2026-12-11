@@ -70,6 +70,27 @@ for (const status of [401, 419, 500]) {
     });
 }
 
+for (const module of ['OrdenVenta', 'OrdenCompra']) {
+    test(module + ': pagination retains the selected order filters', () => {
+        const input = '#buscador' + module.toLowerCase();
+        const b = browser(module, input);
+        b.values.set('#filtroestado' + module, '2');
+        b.values.set('#filtroproveedor_id' + module, '7');
+        b.values.set('#filtrodesde' + module, '2026-12-01');
+        b.values.set('#filtrohasta' + module, '2026-12-31');
+        const page = b.handlers.find(h => h.event === 'click' && h.target === '#paginacion' + module + ' a');
+        page.callback.call({ href: 'https://example.test/' + module + '?page=3' }, { preventDefault() {} });
+        const data = b.requests[0].settings.data;
+        assert.equal(data.page, 3);
+        assert.equal(data.estado, '2');
+        assert.equal(data.desde, '2026-12-01');
+        assert.equal(data.hasta, '2026-12-31');
+        const filter = b.handlers.find(h => h.event === 'change' && h.target.startsWith('.js-order-filters[data-module="' + module + '"]'));
+        filter.callback();
+        assert.equal(b.requests[1].settings.data.page, 1);
+    });
+}
+
 for (const [module, name] of [['Clientes', 'cliente'], ['Cotizaciones', 'cotizaciones']]) {
     test(module + ': typing and Enter do not search; leaving with Tab sends one request', () => {
         const input = '#buscador' + name;

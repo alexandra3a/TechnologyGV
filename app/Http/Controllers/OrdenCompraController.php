@@ -116,7 +116,7 @@ class OrdenCompraController extends Controller
     public function preview($orden_compra_id)
     {
         $ordencompra = OrdenCompra::with('Monedas')->where('state', 1)->findOrFail($orden_compra_id);
-        $fecha = (new Fechas)->getFechaLetras($ordencompra->created_at->format('Y-m-d'));
+        $fecha = $ordencompra->created_at ? (new Fechas)->getFechaLetras($ordencompra->created_at->format('Y-m-d')) : 'Fecha no registrada';
         $numero = str_pad($ordencompra->id, 6, '0', STR_PAD_LEFT);
         $productos = $this->purchases->lines($ordencompra);
         $titulo = 'ORDEN DE COMPRA N° '.$numero;
