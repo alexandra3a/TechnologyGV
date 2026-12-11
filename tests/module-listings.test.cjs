@@ -7,6 +7,8 @@ function browser(module, input) {
     const values = new Map([[input, 'Empresa']]);
     const handlers = [];
     const requests = [];
+    const timers = new Map();
+    let timerId = 0;
     const document = {};
     const table = module === 'OrdenVenta' ? '#listaOrdenVenta' : '#tabla' + module;
     const $ = selector => ({
@@ -25,10 +27,60 @@ function browser(module, input) {
     };
     const window = { location: { href: 'https://example.test/' + module } };
     vm.runInNewContext(fs.readFileSync('public/app/js/ModuleListings.js', 'utf8'), {
-        jQuery: $, window, document, URL, setTimeout, clearTimeout,
+        jQuery: $, window, document, URL,
+        setTimeout(callback) { timers.set(++timerId, callback); return timerId; },
+        clearTimeout(id) { timers.delete(id); },
         toastr: { error: () => assert.fail('Unexpected error') }
     });
-    return { window, requests, values, handlers, table };
+    return { window, requests, values, handlers, table, timers };
+}
+
+for (const [module, name] of [['Clientes', 'cliente'], ['Cotizaciones', 'cotizaciones']]) {
+    test(module + ': typing and Enter do not search; leaving with Tab sends one request', () => {
+        const input = '#buscador' + name;
+        const b = browser(module, input);
+        const event = type => b.handlers.find(h => h.event === type && h.target === input).callback;
+        b.values.set(input, 'derco');
+        event('input')();
+        let prevented = false;
+        event('keydown')({ key: 'Enter', preventDefault() { prevented = true; } });
+        assert.equal(prevented, true);
+        assert.equal(b.requests.length, 0);
+        assert.equal(b.timers.size, 0);
+        event('keydown')({ key: 'Tab' });
+        event('focusout')();
+        assert.equal(b.requests.length, 1);
+        assert.equal(b.requests[0].settings.data.search, 'derco');
+        event('focusout')();
+        assert.equal(b.requests.length, 1);
+    });
+
+    test(module + ': X clears an edited term with one request and ignores the pending filtered response', () => {
+        const input = '#buscador' + name;
+        const b = browser(module, input);
+        const event = type => b.handlers.find(h => h.event === type && h.target === input).callback;
+        event('input')();
+        event('focusout')();
+        const pending = b.requests[0];
+        b.values.set(input, 'another term');
+        event('input')();
+        const mouse = b.handlers.find(h => h.event === 'mousedown' && h.target.startsWith('#limpiarbuscador' + name + ','));
+        let prevented = false;
+        mouse.callback({ preventDefault() { prevented = true; } });
+        assert.equal(prevented, true);
+        const clear = b.handlers.find(h => h.event === 'click' && h.target.startsWith('#limpiarbuscador' + name + ','));
+        clear.callback();
+        assert.equal(b.values.get(input), '');
+        assert.equal(b.requests.length, 2);
+        assert.equal(b.requests[1].settings.data.search, '');
+        assert.equal(b.requests[1].settings.data.page, 1);
+        b.requests[1].success({ state: 1, tabla: 'unfiltered', paginacion: '' });
+        pending.success({ state: 1, tabla: 'old filter', paginacion: '' });
+        event('focusout')();
+        assert.equal(b.requests.length, 2);
+        assert.equal(b.values.get(b.table), 'unfiltered');
+        assert.equal(b.timers.size, 0);
+    });
 }
 
 for (const [module, input, singular] of [
@@ -54,7 +106,7 @@ for (const [module, input, singular] of [
         second.success({ state: 1, tabla: 'second', paginacion: 'pages' });
         first.success({ state: 1, tabla: 'stale', paginacion: 'pages' });
         assert.equal(b.values.get(b.table), 'second');
-        const clear = b.handlers.find(h => h.target.startsWith('#limpiarbuscador' + input + ','));
+        const clear = b.handlers.find(h => h.event === 'click' && h.target.startsWith('#limpiarbuscador' + input + ','));
         clear.callback();
         assert.equal(b.requests[2].settings.data.page, 1);
         assert.equal(b.requests[2].settings.data.search, '');

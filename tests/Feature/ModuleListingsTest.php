@@ -58,6 +58,18 @@ class ModuleListingsTest extends TestCase
         $this->assertStringNotContainsString('Otro registro', $first['tabla']);
         $this->assertStringContainsString('page=2', $first['paginacion']);
 
+        if ($controller === ClientesController::class) {
+            $request = Request::create('/searchCliente', 'POST', ['termino' => ' coincide ', 'page' => 2]);
+            $this->app->instance('request', $request);
+            $search = (new ClientesController)->search($request)->getData(true);
+            $this->assertSame(1, $search['state']);
+            $this->assertSame(12, $search['clientes']['total']);
+            $this->assertSame(2, $search['clientes']['current_page']);
+            $this->assertStringContainsString('Coincide 1', $search['tabla']);
+            $this->assertStringNotContainsString('Coincide 12', $search['tabla']);
+            $this->assertStringNotContainsString('Dirección/th>', $search['tabla']);
+        }
+
         $second = $this->listing($controller, ['search' => 'coincide', 'page' => 2]);
         $this->assertStringContainsString('Coincide 1', $second['tabla']);
         $this->assertStringNotContainsString('Coincide 12', $second['tabla']);

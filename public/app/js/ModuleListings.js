@@ -22,10 +22,15 @@
         var request;
         var timer;
         var version = 0;
+        var searchOnBlur = module === 'Clientes' || module === 'Cotizaciones';
+        var dirty = false;
+        var clearSelector = '#limpiarbuscador' + config[1] + ', [data-listing-clear="' + module + '"]';
+        var searchSelector = '[data-listing-search="' + module + '"]';
 
         function load(nextPage) {
             if (!$(table).length) return;
             clearTimeout(timer);
+            dirty = false;
             var currentVersion = ++version;
             if (request) request.abort();
             var data = { search: ($(input).val() || '').trim(), page: nextPage || 1 };
@@ -54,7 +59,10 @@
                 $(table).html(response.tabla);
                 $(pagination).html(response.paginacion);
             }).fail(function (xhr, status) {
-                if (status !== 'abort') toastr.error('No se pudo cargar el listado. Intente nuevamente.');
+                if (status !== 'abort') {
+                    dirty = true;
+                    toastr.error('No se pudo cargar el listado. Intente nuevamente.');
+                }
             }).always(function () {
                 if (currentVersion === version) $(table).removeAttr('aria-busy');
             });
@@ -68,17 +76,30 @@
         $(document).on('keydown', input, function (event) {
             if (event.key === 'Enter') {
                 event.preventDefault();
-                load(1);
+                if (!searchOnBlur) load(1);
             }
         });
+        if (searchOnBlur) {
+            $(document).on('focusout', input, function () {
+                if (dirty) load(1);
+            });
+            // Keep focus on the input when clicking its buttons, so blur does not
+            // issue a request immediately before the search or clear action.
+            $(document).on('mousedown', clearSelector + ', ' + searchSelector, function (event) {
+                event.preventDefault();
+            });
+        }
+        $(document).on('click', searchSelector, function () { load(1); });
         $(document).on('input', input, function () {
             // Invalidate an older response as soon as the search term changes.
             ++version;
+            dirty = true;
             if (request) request.abort();
             clearTimeout(timer);
-            timer = setTimeout(function () { load(1); }, 300);
+            $(table).removeAttr('aria-busy');
+            if (!searchOnBlur) timer = setTimeout(function () { load(1); }, 300);
         });
-        $(document).on('click', '#limpiarbuscador' + config[1] + ', [data-listing-clear="' + module + '"]', function () {
+        $(document).on('click', clearSelector, function () {
             $(input).val('');
             load(1);
         });

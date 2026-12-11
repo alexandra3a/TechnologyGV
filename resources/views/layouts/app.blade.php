@@ -63,12 +63,12 @@
         <script src="{{ asset('/app/js/functionErgo.js') }}"></script>
         <script src="{{ asset('/app/js/UnidadesMedidas.js') }}"></script>
         <script src="{{ asset('/app/js/Marcas.js') }}"></script>
-        <script src="{{ asset('/app/js/Productos.js') }}"></script>
-        <script src="{{ asset('/app/js/Clientes.js') }}" ></script>
+        <script src="{{ asset('/app/js/Productos.js') }}?v={{ filemtime(public_path('app/js/Productos.js')) }}"></script>
+        <script src="{{ asset('/app/js/Clientes.js') }}?v={{ filemtime(public_path('app/js/Clientes.js')) }}" ></script>
         <script src="{{ asset('/app/js/Personas.js') }}" ></script>
-        <script src="{{ asset('/app/js/Proveedores.js') }}" ></script>
-        <script src="{{ asset('/app/js/Oportunidades.js') }}" ></script>
-        <script src="{{ asset('/app/js/Cotizaciones.js') }}" ></script>
+        <script src="{{ asset('/app/js/Proveedores.js') }}?v={{ filemtime(public_path('app/js/Proveedores.js')) }}" ></script>
+        <script src="{{ asset('/app/js/Oportunidades.js') }}?v={{ filemtime(public_path('app/js/Oportunidades.js')) }}" ></script>
+        <script src="{{ asset('/app/js/Cotizaciones.js') }}?v={{ filemtime(public_path('app/js/Cotizaciones.js')) }}" ></script>
         <script src="{{ asset('/app/js/OrdenCompra.js') }}" ></script>
         
         
@@ -163,7 +163,7 @@
 
         @livewireScripts
 
-        <script src="{{ asset('/app/js/ModuleListings.js') }}"></script>
+        <script src="{{ asset('/app/js/ModuleListings.js') }}?v={{ filemtime(public_path('app/js/ModuleListings.js')) }}"></script>
         <script src="{{ asset('/js/app.js') }}"></script>
         <script src="{{ asset('/js/all.js') }}"></script>
         <script defer>
