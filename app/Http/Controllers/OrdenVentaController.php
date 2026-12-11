@@ -35,7 +35,7 @@ class OrdenVentaController extends Controller
 {
     public function index(Request $request){
         $query = OrdenVenta::with(['Cotizaciones.Oportunidades.Clientes', 'Estados'])->where('state', 1);
-        $term = trim((string) $request->input('search', ''));
+        $term = trim((string) $request->input('search', $request->input('termino', '')));
         if ($term !== '') {
             $operator = $query->getConnection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
             $query->where(function ($filter) use ($term, $operator) {
@@ -51,22 +51,24 @@ class OrdenVentaController extends Controller
                 }
             });
         }
-        $orden_venta = $query->orderByDesc('id')->paginate(10);
-        if ($request->ajax()) {
+        $orden_venta = \App\Support\OrderListings::paginate($query, $request);
+        if ($request->ajax() || $request->isMethod('post')) {
             return \App\Support\ModuleListing::response($orden_venta, 'ordenventa.table-orden-venta', compact('orden_venta'));
         }
         $monedas = Monedas::where('state', 1)->get();
         $proveedores = Proveedores::where('state', 1)->where('tipos_empresas_id', 1)->get();
-        return view('ordenventa.index',compact('orden_venta','proveedores','monedas'));
+        $estados = Estados::where('state', 1)->get();
+        return view('ordenventa.index',compact('orden_venta','proveedores','monedas','estados'));
     }
 
     public function show($id,Request $request){
         $message='Orden Venta N° '.$id;
         $error='Error al registrar orden venta...';
 
-        $orden_venta= OrdenVenta::find($request->id);
-        $oportunidad= Oportunidades::find($orden_venta->cotizaciones_id);
-        $cotizacion=Cotizaciones::where('oportunidades_id',$orden_venta->cotizaciones_id)->where('state',1)->get();
+        $orden_venta = OrdenVenta::with('Cotizaciones.Oportunidades')->where('state', 1)->findOrFail($id);
+        $oportunidad = $orden_venta->Cotizaciones?->Oportunidades;
+        abort_unless($oportunidad, 404, 'La orden no tiene una cotización vinculada.');
+        $cotizacion = collect([$orden_venta->Cotizaciones]);
         $clientes=Clientes::where('tipos_empresas_id',2)->where('state',1)->get();
         $contactos=Personas::where('empresas_id',$oportunidad->clientes_id)->where('state',1)->get();
         $monedas=Monedas::where('state',1)->get();
@@ -139,13 +141,7 @@ class OrdenVentaController extends Controller
 	}
 
     public function search(Request $request){
-        $message='';
-        $error='';
-        $orden_venta = OrdenVenta::searchOrdenVenta($request->termino);
-        $orden_venta = collect($orden_venta);
-        $state=1;
-        $tabla = view('ordenventa.table-orden-venta', compact('orden_venta'))->render();
-        return response()->json(['message'=>$message, 'error'=>$error, 'orden_venta'=>$orden_venta, 'state'=>$state, 'tabla'=>$tabla]);
+        return $this->index($request);
     }
 
 	public function update(Request $request){
@@ -162,39 +158,7 @@ class OrdenVentaController extends Controller
         return response()->json(['message'=>$message, 'error'=>$error, 'orden_venta'=>$orden_venta, 'state'=>$state]);
 	}
 
-	public function storeOrdenCompra(Request $request){
-        $message='La Orden Compra fue registrada con éxito!!';
-        $error='Error al registrar orden compra...';
-        $new_orden_compra = new OrdenCompra;
-        $new_orden_compra->proveedor=$request->proveedores;
-        $new_orden_compra->ruc=$request->ruc;
-        $new_orden_compra->ejecutivo = $request->ejecutivos_proveedores;
-        $new_orden_compra->numero_cuenta = $request->numero_cuenta_proveedores;
-        $new_orden_compra->comentario = $request->comentario;
-        $new_orden_compra->moneda_id = $request->monedas_id;
-        $new_orden_compra->estados_id = 1;
-        $new_orden_compra->state = 1;
-        $new_orden_compra->created_by = Auth::user()->id;
-        $new_orden_compra->save();
-        
-        $orden_productos_id = $request->ordenventaproductos_id;
-        $ordenproductos = OrdenVentaProductos::whereIn('id',$orden_productos_id)->where('state',1)->get();
-        foreach ($ordenproductos as $op) {
-            $ordenproducto = OrdenVentaProductos::find($op->id);
-            $ordenproducto->orden_compra_id = $new_orden_compra->id;
-            $ordenproducto->updated_by = Auth::user()->id;
-            $ordenproducto->save();
-        }
-        $state = 1;
-        $monedas=Monedas::where('state',1)->get();
-        $orden_venta = OrdenVentaProductos::whereNull('orden_compra_id')->get();
-        $proveedores = Proveedores::where('state',1)->where('tipos_empresas_id','1')->get();
-        $orden_venta = collect($orden_venta);
-        $view = view('comprarproductosproveedores.list',compact('orden_venta','proveedores','monedas'));
-        return response()->json(['message'=>$message, 'error'=>$error, 'orden_venta'=>$new_orden_compra, 'state'=>$state, 'view'=>$view]);
-	}
-
-    public function form(Request $request){
+	public function form(Request $request){
         $cotizacion_id = $request->cotizacion_id;
         $orden_venta = OrdenVenta::where('cotizaciones_id',$cotizacion_id)->first();
 		$view = view('ordenventa.form',compact('cotizacion_id'))->render();
@@ -215,20 +179,7 @@ class OrdenVentaController extends Controller
     }
     
     public function listProductosComprar(){
-        $monedas=Monedas::where('state',1)->get();
-        $orden_venta = OrdenVentaProductos::whereNull('orden_compra_id')->get();
-        $proveedores = Proveedores::where('state',1)->where('tipos_empresas_id','1')->get();
-        $orden_venta = collect($orden_venta);
-        return view('comprarproductosproveedores.index',compact('orden_venta','proveedores','monedas')); 
-    }
-
-    public function getOrdenProductos(Request $request){
-        $orden_productos_id = $request->ordenventaproductos_id;
-        $ordenproductos = OrdenVentaProductos::whereIn('id',$orden_productos_id)->where('state',1)->get();
-        //if(empty($ordenproductos)==false){
-		    $view = view('ordenventa.listaordenproductos',compact('ordenproductos'))->render();
-        //}
-		return response()->json(['message'=>'Formulario de orden de venta', 'error'=>'', 'view'=>$view, 'ordeproductos'=>$ordenproductos,'state'=>1]);
+        return redirect()->route('ordencompra.create');
     }
 
     public function preview($id, Request $request){

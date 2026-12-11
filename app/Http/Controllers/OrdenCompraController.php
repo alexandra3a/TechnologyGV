@@ -1,179 +1,146 @@
 <?php
 
 namespace App\Http\Controllers;
-use Illuminate\Http\Request;
-
-use App\Mail\EnviarCotizacionMail;
-use App\Mail\enviarcotizacion;
 
 use App\Clases\Fechas;
-
-use App\Models\CotizacionesProductos;
-use App\Models\OrdenVentaProductos;
-use App\Models\Oportunidades;
-use App\Models\Cotizaciones;
-use App\Models\Proveedores;
-use App\Models\OrdenCompra;
-use App\Models\FormasPago;
-use App\Models\OrdenVenta;
-use App\Models\Secuencia;
-use App\Models\Productos;
-use App\Models\Personas;
-use App\Models\Clientes;
-use App\Models\Monedas;
-use App\Models\Estados;
-use App\Models\User;
-
-use Carbon\Carbon;
-use Session;
-//use User;
-use Auth;
-use Mail;
+use App\Http\Requests\PurchaseOrderRequest;
+use App\Models\{OrdenCompra, Proveedores, Monedas, Estados};
+use App\Services\PurchaseOrders;
+use App\Support\{ModuleListing, OrderListings};
+use Illuminate\Http\Request;
 use PDF;
 
 class OrdenCompraController extends Controller
 {
-    public function index(Request $request){
-        $orden_compra = \App\Support\ModuleListing::paginate(
-            OrdenCompra::with('Estados')->where('state', 1), $request, ['proveedor', 'ruc', 'ejecutivo']
-        );
-        if ($request->ajax()) {
-            return \App\Support\ModuleListing::response($orden_compra, 'ordencompra.table-listing', compact('orden_compra'));
+    public function __construct(private PurchaseOrders $purchases) {}
+
+    public function index(Request $request)
+    {
+        $request->validate(['proveedor_id' => ['nullable', 'integer', 'min:1']]);
+        $query = OrdenCompra::with('Estados', 'Monedas')->where('state', 1);
+        $term = trim((string) $request->input('search', ''));
+        if ($term !== '') {
+            $operator = $query->getConnection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
+            $query->where(function ($filter) use ($term, $operator) {
+                $filter->where('proveedor', $operator, '%'.$term.'%')->orWhere('ruc', $operator, '%'.$term.'%')
+                    ->orWhere('ejecutivo', $operator, '%'.$term.'%')->orWhere('numero', $operator, '%'.$term.'%');
+                if (ctype_digit($term)) $filter->orWhere('id', (int) $term);
+            });
         }
-        return view('ordencompra.index',compact('orden_compra'));
-    }
-
-    public function show($id,Request $request){
-        $message='Orden Compra N° '.$id;
-        $error='Error al registrar oportunidad...';
-
-        $ordencompra=OrdenCompra::find($request->id);
-        $proveedores=Proveedores::where('tipos_empresas_id',1)->where('state',1)->get();
-        $monedas=Monedas::where('state',1)->get();
-        $formaspago=FormasPago::where('state',1)->get();
-        $estados=Estados::where('state',1)->get();
-        $ordenproductos=OrdenVentaProductos::where('orden_compra_id',$request->id)->where('state',1)->get();
-        $state=1;
-        
-        return view('ordencompra.detail', compact('id','ordencompra','proveedores','monedas','estados','ordenproductos','formaspago'));
-        //return response()->json(['message'=>$message, 'error'=>$error, 'oportunidad'=>$oportunidad,'state'=>$state]);
-    }
-
-	public function store(Request $request){
-        $message='La cotizacion fue registrada con éxito!!';
-        $error='Error al registrar cotizacion...';
-        $cotizacion_id = $request->cotizaciones_id;
-        $orden_venta = null;
-        if ($archivo = $request->file('archivo_orden_compra')) {
-            
-            $new_orden_venta = OrdenVenta::where('cotizaciones_id',$cotizacion_id)->first();
-            if(empty($new_orden_venta)==true){
-                $new_orden_venta = new OrdenVenta;
-            }
-                $new_orden_venta->cotizaciones_id=$cotizacion_id;
-                $new_orden_venta->numero_orden_compra = $request->numero_orden_compra;
-                $new_orden_venta->direccion_entrega = $request->direccion_entrega;
-                $new_orden_venta->save();
-
-                $destinationPath = 'ordenescompras/'.$new_orden_venta->id.'/';
-                $extension = $archivo->getClientOriginalExtension();
-                $tituloarchivo = "orden_compra_nro_".$request->numero_orden_compra;
-                $profileArchivo = $tituloarchivo.'_'.uniqid().'.'. $archivo->getClientOriginalExtension(); //$titulovoucher.'.'.$extension; //$request->persona_id.'_'.uniqid().'_'.$archivo->getClientOriginalName() //. "." . $archivo->getClientOriginalExtension();
-                $archivo->move($destinationPath, $profileArchivo);
-                $ruta = $destinationPath.''.$profileArchivo;
-
-                $orden_venta = OrdenVenta::find($new_orden_venta->id);
-                $orden_venta->archivo_orden_compra = "$ruta";
-                $orden_venta->state = 1;
-                $orden_venta->created_by = Auth::user()->id;
-                $orden_venta->save();
-
-                $cotizacion_productos = CotizacionesProductos::where('cotizaciones_id',$cotizacion_id)->get();
-                foreach($cotizacion_productos as $cp){
-                    $orden_productos = OrdenVentaProductos::where('orden_venta_id',$orden_venta->id)->where('productos_id',$cp->productos_id)->first();
-                    if(empty($orden_productos)==true){
-                        $orden_productos = new OrdenVentaProductos;
-                    }
-                    $orden_productos->orden_venta_id = $orden_venta->id;
-                    $orden_productos->productos_id = $cp->productos_id;
-                    $orden_productos->costo_cotizacion = $cp->costo;
-                    $orden_productos->cantidad = $cp->cantidad;
-                    $orden_productos->state = 1;
-                    $orden_productos->created_by = Auth::user()->id;
-                    $orden_productos->save();
+        if ($request->filled('proveedor_id')) {
+            // Historical orders have a supplier snapshot but no supplier ID.
+            $supplier = Proveedores::where('tipos_empresas_id', 1)->find($request->input('proveedor_id'));
+            $query->where(function ($q) use ($supplier, $request) {
+                $q->where('proveedores_id', $request->input('proveedor_id'));
+                if ($supplier && $supplier->ruc_dni) {
+                    $q->orWhere(fn ($old) => $old->whereNull('proveedores_id')->where('ruc', $supplier->ruc_dni));
                 }
-
-                $cotizacion = Cotizaciones::find($cotizacion_id);
-                $cotizacion->estados_id = 5;
-                $cotizacion->save();
-
-            
-
-            $state=1;
+            });
         }
-        return response()->json(['message'=>$message, 'error'=>$error, 'orden_venta'=>$orden_venta, 'state'=>$state]);
-	}
-    
-    public function update(Request $request){
-        $message='El registro del producto fue actualiza con éxito!!';
-        $error='Error al actualizar producto...';
-
-        $ordenproducto= OrdenVentaProductos::find($request->orden_compra_producto_id);
-        $cantidad = $request->cantidad;
-        $costo = $request->costo;
-        $importe_sub = round(($cantidad*$costo),2);
-        $igv=18;
-        $importe_igv = round(($importe_sub*$igv/100),2);
-        $importe_total = round(($importe_sub+$importe_igv),2);
-        $ordenproducto->costo_compra = $costo;
-        $ordenproducto->importe_subtotal = $importe_sub;
-        $ordenproducto->importe_igv = $importe_igv;
-        $ordenproducto->importe_total = $importe_total;
-        $ordenproducto->updated_by = Auth::user()->id;
-        //$cotizacion->created_at = Carbon::now();
-        $ordenproducto->save();
-
-        $ordenproductos=OrdenVentaProductos::where('orden_compra_id',$request->orden_compra_id)->where('state',1)->get();
-        
-        //$this->recalcularMonto($request->cotizaciones_id,$cotizacionesproductos);
-        $this->recalcularMonto($request->orden_compra_id);
-
-        $state=1;
-        
-        return response()->json(['message'=>$message, 'error'=>$error, 'ordenproductos'=>$ordenproductos, 'state'=>$state]);
-	}
-
-    public function recalcularMonto($orden_compra_id){//,$cotizacionesproductos
-        $montototal = 0.00;
-        $montosubtotal = 0.00;
-        $montoigv = 0.00;
-
-        $ordenproductos=OrdenVentaProductos::where('orden_compra_id',$orden_compra_id)->where('state',1)->get();
-        foreach($ordenproductos as $cp){
-            $montototal = round($montototal + $cp->importe_total,2);
-            $montosubtotal = round(($montosubtotal + $cp->importe_subtotal),2);
-            $montoigv = round(($montoigv + $cp->importe_igv),2);
+        $orden_compra = OrderListings::paginate($query, $request);
+        if ($request->ajax()) {
+            return ModuleListing::response($orden_compra, 'ordencompra.table-listing', compact('orden_compra'));
         }
-
-        $ordencompra= OrdenCompra::find($orden_compra_id);
-        $ordencompra->monto_total = round($montototal,2);
-        $ordencompra->monto_subtotal = round($montosubtotal,2);
-        $ordencompra->monto_igv = round($montoigv,2);
-        $ordencompra->save();
+        $estados = Estados::where('state', 1)->get();
+        $proveedores = $this->suppliers();
+        return view('ordencompra.index', compact('orden_compra', 'estados', 'proveedores'));
     }
 
-    public function preview($orden_compra_id){
-        $ordencompra = OrdenCompra::find($orden_compra_id);
-        $fechaordencompra = Carbon::parse($ordencompra->created_at)->format('Y-m-d');
-        $fechas = new Fechas;
-        $fecha = $fechas->getFechaLetras($fechaordencompra);
-        $numero = str_pad($orden_compra_id,6,"0",STR_PAD_LEFT);
-        $productos = OrdenVentaProductos::where('orden_compra_id',$orden_compra_id)->where('state',1)->get();
-        $titulo ="ORDEN COMPRA N° ".$numero;
-        $contenido = "";
-        $pdf = PDF::loadView('ordencompra.preview',compact('ordencompra','fecha','numero','productos','titulo','contenido'));
-        $pdf->getDomPDF()->set_option("enable_php", true);
+    public function create(Request $request)
+    {
+        $proveedores = $this->suppliers();
+        $monedas = Monedas::where('state', 1)->get();
+        $pendientes = $this->pending($request);
+        return view('ordencompra.create', compact('proveedores', 'monedas', 'pendientes'));
+    }
 
-        return $pdf->stream('ORDEN COMPRA N° '.$orden_compra_id.' - '.$ordencompra->proveedor.'  '.Carbon::now()->format('d-m-Y').'.pdf');
+    public function pendingProducts(Request $request)
+    {
+        $pendientes = $this->pending($request);
+        return response()->json(['state' => 1,
+            'tabla' => view('ordencompra.pending-products', compact('pendientes'))->render(),
+            'paginacion' => $pendientes->links()->render()]);
+    }
+
+    public function selected(Request $request)
+    {
+        $data = $request->validate(['ordenventaproductos_id' => ['required', 'array', 'min:1', 'max:200'],
+            'ordenventaproductos_id.*' => ['required', 'integer', 'distinct']]);
+        $ordenproductos = $this->purchases->pendingQuery()->whereIn('id', $data['ordenventaproductos_id'])->get();
+        abort_unless($ordenproductos->count() === count($data['ordenventaproductos_id']), 422, 'La selección contiene productos que ya no están pendientes.');
+        return response()->json(['state' => 1, 'ordenproductos' => $ordenproductos]);
+    }
+
+    public function store(PurchaseOrderRequest $request)
+    {
+        $order = $this->purchases->create($request->validated(), $request->user()->id);
+        return response()->json(['state' => 1, 'message' => 'Orden de compra registrada correctamente.',
+            'id' => $order->id, 'url' => route('showOrdenCompra', $order->id)], 201);
+    }
+
+    public function show($id)
+    {
+        $ordencompra = OrdenCompra::with(['Monedas', 'Estados', 'Eventos.Usuario'])->where('state', 1)->findOrFail($id);
+        $ordenproductos = $this->purchases->lines($ordencompra);
+        $estados = Estados::where('state', 1)->get();
+        $moderna = $ordencompra->Detalles()->exists();
+        return view('ordencompra.detail', compact('ordencompra', 'ordenproductos', 'estados', 'moderna'));
+    }
+
+    public function updateOrder($id, PurchaseOrderRequest $request)
+    {
+        $order = OrdenCompra::where('state', 1)->findOrFail($id);
+        $order = $this->purchases->update($order, $request->validated(), $request->user()->id);
+        return response()->json(['state' => 1, 'message' => 'Orden actualizada correctamente.',
+            'subtotal' => $order->monto_subtotal, 'igv' => $order->monto_igv, 'total' => $order->monto_total]);
+    }
+
+    public function update(Request $request)
+    {
+        // Keep the existing single-line endpoint, with ownership and quantity validation.
+        $data = $request->validate(['orden_compra_id' => ['required', 'integer'],
+            'orden_compra_producto_id' => ['required', 'integer'],
+            'cantidad' => ['required', 'numeric', 'gt:0', 'max:999999999', 'decimal:0,3'],
+            'costo' => ['required', 'numeric', 'gt:0', 'max:999999999', 'decimal:0,5']]);
+        $order = OrdenCompra::where('state', 1)->findOrFail($data['orden_compra_id']);
+        $lines = $this->purchases->lines($order);
+        abort_unless($lines->contains('id', $data['orden_compra_producto_id']), 404);
+        $payload = ['estados_id' => $order->estados_id, 'lineas' => $lines->map(fn ($line) => [
+            'id' => $line->id, 'cantidad' => $line->id == $data['orden_compra_producto_id'] ? $data['cantidad'] : $line->cantidad,
+            'costo' => $line->id == $data['orden_compra_producto_id'] ? $data['costo'] : $line->costo_compra,
+        ])->all()];
+        $this->purchases->update($order, $payload, $request->user()->id);
+        return response()->json(['state' => 1, 'message' => 'Producto actualizado correctamente.']);
+    }
+
+    public function preview($orden_compra_id)
+    {
+        $ordencompra = OrdenCompra::with('Monedas')->where('state', 1)->findOrFail($orden_compra_id);
+        $fecha = (new Fechas)->getFechaLetras($ordencompra->created_at->format('Y-m-d'));
+        $numero = str_pad($ordencompra->id, 6, '0', STR_PAD_LEFT);
+        $productos = $this->purchases->lines($ordencompra);
+        $titulo = 'ORDEN DE COMPRA N° '.$numero;
+        $contenido = '';
+        $pdf = PDF::loadView('ordencompra.preview', compact('ordencompra', 'fecha', 'numero', 'productos', 'titulo', 'contenido'));
+        return $pdf->stream('Orden de compra '.$numero.'.pdf');
+    }
+
+    private function suppliers()
+    {
+        return Proveedores::where('tipos_empresas_id', 1)->where('state', 1)->orderBy('razon_social')->get();
+    }
+
+    private function pending(Request $request)
+    {
+        $request->validate(['search' => ['nullable', 'string', 'max:200'], 'page' => ['nullable', 'integer', 'min:1']]);
+        $query = $this->purchases->pendingQuery();
+        $term = trim((string) $request->input('search', ''));
+        if ($term !== '') {
+            $operator = $query->getConnection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
+            $query->where(fn ($q) => $q->whereHas('Productos', fn ($product) => $product
+                ->where('producto', $operator, '%'.$term.'%')->orWhere('numero_parte', $operator, '%'.$term.'%'))
+                ->when(ctype_digit($term), fn ($filter) => $filter->orWhere('orden_venta_id', (int) $term)));
+        }
+        return $query->orderBy('id')->paginate(10)->withQueryString();
     }
 }

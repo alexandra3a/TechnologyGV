@@ -112,8 +112,8 @@ Route::middleware(['auth:sanctum', 'verified'])->group(function () use($namespac
     Route::post('/searchOrdenVenta', $namespace.'OrdenVentaController@search')->name('searchordenventa');
     Route::post('/storeOrdenVenta', $namespace.'OrdenVentaController@store')->name('storeordenventa');
     Route::post('/updateOrdenVenta', $namespace.'OrdenVentaController@update')->name('updateordenventa');
-    Route::post('/getOrdenProductos', $namespace.'OrdenVentaController@getOrdenProductos')->name('listproductosordenventa');
-    Route::post('/storeOrdenCompra', $namespace.'OrdenVentaController@storeOrdenCompra')->name('storeordencompra');
+    Route::post('/getOrdenProductos', $namespace.'OrdenCompraController@selected')->name('listproductosordenventa');
+    Route::post('/storeOrdenCompra', $namespace.'OrdenCompraController@store')->name('storeordencompra');
     Route::get('/detalleOrdenVenta/{id}', $namespace.'OrdenVentaController@show')->name('showOrdenVenta');
     Route::get('/vistaPreviaOrdenVenta/{id}', $namespace.'OrdenVentaController@preview')->name('previewordenventa');
     
@@ -123,6 +123,9 @@ Route::middleware(['auth:sanctum', 'verified'])->group(function () use($namespac
     
     //ORDENCOMPRA
     Route::get('/OrdenCompra', $namespace.'OrdenCompraController@index')->name('ordencompra');
+    Route::get('/OrdenCompra/nueva', $namespace.'OrdenCompraController@create')->name('ordencompra.create');
+    Route::get('/OrdenCompra/pendientes', $namespace.'OrdenCompraController@pendingProducts')->name('ordencompra.pending');
+    Route::post('/OrdenCompra/{id}', $namespace.'OrdenCompraController@updateOrder')->name('ordencompra.update');
     Route::get('/detalleOrdenCompra/{id}', $namespace.'OrdenCompraController@show')->name('showOrdenCompra');
     Route::post('/updateOrdenCompraProducto', $namespace.'OrdenCompraController@update')->name('updatecotizacionesproductos');
     Route::get('/vistaPreviaOrdenCompra/{orden_compra_id}', $namespace.'OrdenCompraController@preview')->name('previewordencompra');
