@@ -1,0 +1,4 @@
+[31-May-2026 08:38:20 UTC] PHP Fatal error:  Uncaught Error: Call to undefined function env() in /home/ttj0dc1f96jp/public_html/TechnologyGV/config/mail.php:16
+Stack trace:
+#0 {main}
+  thrown in /home/ttj0dc1f96jp/public_html/TechnologyGV/config/mail.php on line 16

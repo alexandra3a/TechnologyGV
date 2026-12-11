@@ -1,0 +1,40 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class OrdenCompra extends Model
+{
+    use HasFactory;
+    protected $table = 'orden_compra';
+    protected $primaryKey = 'id';
+    public $fillable =[
+        'numero',
+        'proveedor',
+        'ruc',
+        'ejecutivo',
+        'numero_cuenta',
+        'moneda_id',
+        'estados_id',
+        'comentario',
+        'total',
+        'state',
+        'created_by',
+        'updated_by'
+
+    ];
+
+    public function Cotizaciones(){
+      return $this->belongsTo(Cotizaciones::class,'cotizaciones_id','id');
+    }
+
+    public function Estados(){
+      return $this->belongsTo(Estados::class,'estados_id','id');
+    }
+
+    public function Monedas(){
+      return $this->belongsTo(Monedas::class,'moneda_id','id');
+    }
+}

@@ -1,0 +1,105 @@
+<?php
+
+namespace App\Http\Controllers;
+use Illuminate\Http\Request;
+use App\Models\Clientes;
+use Session;
+use User;
+use Auth;
+use Mail;
+use PDF;
+//use Carbon;
+
+class ClientesController extends Controller
+{
+    public function index(){
+        $clientes = Clientes::where('state',1)->where('tipos_empresas_id',2)->orderBy('id', 'desc')->paginate(10);
+        return view('clientes.index')->with('clientes',$clientes);
+    }
+
+    public function show(Request $request){
+        $message='El cliente fue registrada con éxito!!';
+        $error='Error al registrar cliente...';
+        
+        $cliente= Clientes::find($request->id);
+        $state=1;
+        
+        return response()->json(['message'=>$message, 'error'=>$error, 'cliente'=>$cliente,'state'=>$state]);
+    }
+
+	public function store(Request $request){
+        $message='El cliente fue registrada con éxito!!';
+        $error='Error al registrar cliente...';
+        
+        $cliente = new Clientes;
+        $cliente->razon_social = $request->razon_social;
+        $cliente->ruc_dni = $request->ruc_dni;
+        $cliente->direccion = $request->direccion;
+        $cliente->correo = $request->correo;
+        $cliente->celular = $request->celular;
+        $cliente->telefono = $request->telefono;
+        $cliente->tipos_empresas_id = $request->tipos_empresas_id;
+        $cliente->state = 1;
+        $cliente->created_by = Auth::user()->id;
+        $cliente->save();
+        
+        $clientes = Clientes::where('state',1)->where('tipos_empresas_id',$request->tipos_empresas_id)->get();
+        $state=1;
+        
+        return response()->json(['message'=>$message, 'error'=>$error, 'clientes'=>$clientes,'state'=>$state]);
+	}
+
+	public function update(Request $request){
+        $message='El cliente fue actualiza con éxito!!';
+        $error='Error al actualizar cliente...';
+
+        $cliente = Clientes::find($request->id);
+        $cliente->razon_social = $request->razon_social;
+        $cliente->ruc_dni = $request->ruc_dni;
+        $cliente->direccion = $request->direccion;
+        $cliente->correo = $request->correo;
+        $cliente->celular = $request->celular;
+        $cliente->telefono = $request->telefono;
+        $cliente->tipos_empresas_id = $request->tipos_empresas_id;
+        $cliente->state = 1;
+        $cliente->updated_by = Auth::user()->id;
+        $cliente->save();
+
+        $clientes = Clientes::where('state',1)->where('tipos_empresas_id',$request->tipos_empresas_id)->get();
+        $state=1;
+        
+        return response()->json(['message'=>$message, 'error'=>$error, 'clientes'=>$clientes, 'state'=>$state]);
+	}
+
+	public function delete(Request $request){
+        $message='El cliente fue eliminada!!';
+        $error='Error al eliminar cliente...';
+
+        $cliente = Clientes::find($request->id);
+        $cliente->delete();
+        
+        $clientes = Clientes::where('state',1)->where('tipos_empresas_id',2)->get();
+        $state=1;
+
+        return response()->json(['message'=>$message, 'error'=>$error, 'clientes'=>$clientes, 'state'=>$state]);
+	}
+    
+    public function search(Request $request){
+        $message='';
+        $error='';
+        $clientes = Clientes::searchClientes($request->termino);
+        $state=1;
+        dd($clientes);
+        $tabla = view('clientes.table-clientes', compact('clientes'))->render();
+        $paginacion = $clientes->appends(['termino' => $termino])->links()->render();
+        return response()->json(['message'=>$message, 'error'=>$error, 'clientes'=>$clientes, 'state'=>$state, 'tabla'=>$tabla, 'paginacion'=>$paginacion]);
+    }
+    
+    public function list(){
+        $message='';
+        $error='';
+        $clientes = Clientes::where('state',1)->where('tipos_empresas_id',2)->get();
+        $state=1;
+        return response()->json(['message'=>$message, 'error'=>$error, 'clientes'=>$clientes,'state'=>$state]);
+    }
+}
