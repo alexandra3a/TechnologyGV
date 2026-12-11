@@ -15,7 +15,7 @@ class ClientesController extends Controller
     public function index(Request $request){
         $clientes = \App\Support\ModuleListing::paginate(Clientes::where('state', 1)->where('tipos_empresas_id', 2), $request, ['razon_social','ruc_dni']);
         if ($request->ajax()) {
-            return \App\Support\ModuleListing::response($clientes, 'clientes.table-listing', compact('clientes'));
+            return \App\Support\ModuleListing::response($clientes, 'clientes.table-clientes', compact('clientes'));
         }
         
         return view('clientes.index')->with('clientes', $clientes);
@@ -94,6 +94,9 @@ class ClientesController extends Controller
         $termino = trim((string) $request->termino);
         $clientes = Clientes::searchClientes($termino);
         $state=1;
+        if ($clientes->currentPage() > $clientes->lastPage()) {
+            return response()->json(['state' => 1, 'page' => $clientes->lastPage()]);
+        }
         $tabla = view('clientes.table-clientes', compact('clientes'))->render();
         $paginacion = $clientes->appends(['termino' => $termino])->links()->render();
         return response()->json(['message'=>$message, 'error'=>$error, 'clientes'=>$clientes, 'state'=>$state, 'tabla'=>$tabla, 'paginacion'=>$paginacion]);

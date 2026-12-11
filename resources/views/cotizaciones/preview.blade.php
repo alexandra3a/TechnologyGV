@@ -308,9 +308,7 @@
                             @endphp
                         @endforeach
                         @php
-                            $sumasubtotal = $oportunidad->monto_subtotal;
-                            $sumaigv = $oportunidad->monto_igv;
-                            // $sumatotal = $oportunidad->monto_total;
+                            // Totals must match the active lines in this quotation.
                             $sumatotal = $sumasubtotal + $sumaigv;
                         @endphp
                         

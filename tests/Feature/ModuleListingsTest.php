@@ -7,6 +7,7 @@ use App\Http\Controllers\MarcasController;
 use App\Http\Controllers\ProductosController;
 use App\Http\Controllers\ProveedoresController;
 use App\Http\Controllers\UnidadesMedidasController;
+use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -68,6 +69,20 @@ class ModuleListingsTest extends TestCase
             $this->assertStringContainsString('Coincide 1', $search['tabla']);
             $this->assertStringNotContainsString('Coincide 12', $search['tabla']);
             $this->assertStringNotContainsString('Dirección/th>', $search['tabla']);
+
+            $this->actingAs(new User(['name' => 'Prueba', 'email' => 'test@example.test']));
+            $http = $this->postJson('/searchCliente', ['termino' => 'coincide', 'page' => 2]);
+            $http->assertOk()->assertJsonPath('state', 1)
+                ->assertJsonPath('clientes.total', 12)
+                ->assertJsonPath('clientes.current_page', 2);
+            $this->assertStringContainsString('Coincide 1', $http->json('tabla'));
+            $this->assertStringNotContainsString('Coincide 12', $http->json('tabla'));
+            $this->postJson('/searchCliente', ['termino' => 'sin coincidencias'])
+                ->assertOk()->assertJsonPath('clientes.total', 0);
+            $this->postJson('/searchCliente', ['termino' => ''])
+                ->assertOk()->assertJsonPath('clientes.total', 13);
+            $this->postJson('/searchCliente', ['termino' => 'coincide', 'page' => 10])
+                ->assertOk()->assertJsonPath('page', 2);
         }
 
         $second = $this->listing($controller, ['search' => 'coincide', 'page' => 2]);

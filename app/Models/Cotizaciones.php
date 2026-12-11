@@ -37,6 +37,12 @@ class Cotizaciones extends Model
         return $this->belongsTo(Oportunidades::class,'oportunidades_id','id');
     }
 
+    public function ProductosActivos()
+    {
+        return $this->hasMany(CotizacionesProductos::class, 'cotizaciones_id', 'id')
+            ->where('state', 1)->orderBy('id')->with('Productos');
+    }
+
     public static function resolveForPreview($oportunidadId, $cotizacionId)
     {
         $query = self::with([

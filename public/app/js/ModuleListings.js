@@ -35,15 +35,17 @@
             if (request) request.abort();
             var data = { search: ($(input).val() || '').trim(), page: nextPage || 1 };
             var quotation = module === 'Cotizaciones';
-            if (quotation) {
+            var client = module === 'Clientes';
+            if (quotation || client) {
                 data.termino = data.search;
-                data._token = $('input[name=_token]').val() || $('meta[name=csrf-token]').attr('content');
+                data._token = $('meta[name=csrf-token]').attr('content') || $('input[name=_token]').val();
             }
             $(table).attr('aria-busy', 'true');
             request = $.ajax({
-                url: quotation ? '/searchCotizacion' : '/' + module,
-                type: quotation ? 'POST' : 'GET',
+                url: quotation ? '/searchCotizacion' : (client ? '/searchCliente' : '/' + module),
+                type: quotation || client ? 'POST' : 'GET',
                 dataType: 'json',
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                 data: data
             }).done(function (response) {
                 if (currentVersion !== version) return;
@@ -59,9 +61,18 @@
                 $(table).html(response.tabla);
                 $(pagination).html(response.paginacion);
             }).fail(function (xhr, status) {
+                if (currentVersion !== version) return;
                 if (status !== 'abort') {
                     dirty = true;
-                    toastr.error('No se pudo cargar el listado. Intente nuevamente.');
+                    var message = 'No se pudo cargar el listado. Intente nuevamente.';
+                    if (xhr.status === 401 || xhr.status === 419) {
+                        message = 'La sesión ha vencido. Recargue la página e inicie sesión nuevamente.';
+                    } else if (status === 'parsererror') {
+                        message = 'El servidor no devolvió el listado en el formato esperado. Recargue la página.';
+                    } else if (xhr.status >= 400) {
+                        message = 'No se pudo cargar el listado (HTTP ' + xhr.status + ').';
+                    }
+                    toastr.error(message);
                 }
             }).always(function () {
                 if (currentVersion === version) $(table).removeAttr('aria-busy');

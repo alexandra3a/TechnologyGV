@@ -37,4 +37,9 @@ class OrdenCompra extends Model
     public function Monedas(){
       return $this->belongsTo(Monedas::class,'moneda_id','id');
     }
+
+    public function Proveedor() { return $this->belongsTo(Proveedores::class, 'proveedores_id'); }
+    public function Detalles() { return $this->hasMany(OrdenCompraDetalle::class, 'orden_compra_id')->orderBy('id'); }
+    public function ProductosAnteriores() { return $this->hasMany(OrdenVentaProductos::class, 'orden_compra_id')->where('state', 1)->orderBy('id'); }
+    public function Eventos() { return $this->hasMany(OrdenCompraEvento::class, 'orden_compra_id')->orderByDesc('id'); }
 }

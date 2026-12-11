@@ -28,4 +28,6 @@ class OrdenVentaProductos extends Model
     public function Productos(){
 		return $this->belongsTo(Productos::class,'productos_id','id');
 	}
+
+    public function ComprasDetalles() { return $this->hasMany(OrdenCompraDetalle::class, 'orden_venta_producto_id'); }
 }

@@ -5,6 +5,7 @@ const fs = require('node:fs');
 
 function browser(module, input) {
     const values = new Map([[input, 'Empresa']]);
+    const errors = [];
     const handlers = [];
     const requests = [];
     const timers = new Map();
@@ -15,13 +16,16 @@ function browser(module, input) {
         length: selector === table ? 1 : 0,
         val(value) { if (value !== undefined) values.set(selector, value); return values.get(selector); },
         html(value) { values.set(selector, value); return this; },
-        attr() { return this; }, removeAttr() { return this; },
+        attr(name, value) {
+            if (selector === 'meta[name=csrf-token]' && name === 'content') return 'test-csrf-token';
+            return this;
+        }, removeAttr() { return this; },
         on(event, target, callback) { handlers.push({ event, target, callback }); },
         ajaxSuccess() {}
     });
     $.ajax = settings => {
         const request = { settings, done(fn) { this.success = fn; return this; },
-            fail() { return this; }, always() { return this; }, abort() { this.aborted = true; } };
+            fail(fn) { this.failure = fn; return this; }, always() { return this; }, abort() { this.aborted = true; } };
         requests.push(request);
         return request;
     };
@@ -30,9 +34,40 @@ function browser(module, input) {
         jQuery: $, window, document, URL,
         setTimeout(callback) { timers.set(++timerId, callback); return timerId; },
         clearTimeout(id) { timers.delete(id); },
-        toastr: { error: () => assert.fail('Unexpected error') }
+        toastr: { error: message => errors.push(message) }
     });
-    return { window, requests, values, handlers, table, timers };
+    return { window, requests, values, handlers, table, timers, errors };
+}
+
+test('Clientes sends search, pagination and clear to the POST search endpoint with CSRF', () => {
+    const b = browser('Clientes', '#buscadorcliente');
+    b.window.buscarCliente();
+    const first = b.requests[0].settings;
+    assert.equal(first.url, '/searchCliente');
+    assert.equal(first.type, 'POST');
+    assert.equal(first.data.termino, 'Empresa');
+    assert.equal(first.data._token, 'test-csrf-token');
+    assert.equal(first.headers.Accept, 'application/json');
+    const pagination = b.handlers.find(h => h.event === 'click' && h.target === '#paginacionClientes a');
+    pagination.callback.call({ href: 'https://example.test/Clientes?page=2' }, { preventDefault() {} });
+    assert.equal(b.requests[1].settings.url, '/searchCliente');
+    assert.equal(b.requests[1].settings.data.page, 2);
+    assert.equal(b.requests[1].settings.data.termino, 'Empresa');
+    const clear = b.handlers.find(h => h.event === 'click' && h.target.startsWith('#limpiarbuscadorcliente,'));
+    clear.callback();
+    assert.equal(b.requests[2].settings.url, '/searchCliente');
+    assert.equal(b.requests[2].settings.data.termino, '');
+    assert.equal(b.requests[2].settings.data.page, 1);
+});
+
+for (const status of [401, 419, 500]) {
+    test('Clientes distinguishes HTTP ' + status + ' failures', () => {
+        const b = browser('Clientes', '#buscadorcliente');
+        b.window.buscarCliente();
+        b.requests[0].failure({ status }, 'error');
+        assert.equal(b.errors.length, 1);
+        assert.match(b.errors[0], status === 500 ? /HTTP 500/ : /sesión ha vencido/);
+    });
 }
 
 for (const [module, name] of [['Clientes', 'cliente'], ['Cotizaciones', 'cotizaciones']]) {

@@ -48,8 +48,8 @@ class CotizacionesController extends Controller
         $message='Cotización N° '.$id;
         $error='Error al registrar oportunidad...';
 
-        $oportunidad= Oportunidades::find($request->id);
-        $cotizacion=Cotizaciones::where('oportunidades_id',$request->id)->where('state',1)->get();
+        $cotizacion = Cotizaciones::resolveForPreview($id, $request->input('cotizacion_id', $id));
+        $oportunidad = $cotizacion->Oportunidades;
         $clientes=Clientes::where('tipos_empresas_id',2)->where('state',1)->get();
         $contactos=Personas::where('empresas_id',$oportunidad->clientes_id)->where('state',1)->get();
         $monedas=Monedas::where('state',1)->get();
@@ -57,7 +57,7 @@ class CotizacionesController extends Controller
         $estados=Estados::where('state',1)->get();
         $productos=Productos::where('state',1)->get();
         $ejecutivas=User::where('tipos_usuarios_id',2)->where('state',1)->get();
-        $cotizacionproductos=CotizacionesProductos::where('cotizaciones_id',$request->id)->where('state',1)->get();
+        $cotizacionproductos = $cotizacion->ProductosActivos;
 
         $state=1;
         
@@ -298,7 +298,7 @@ class CotizacionesController extends Controller
         $fechas = new Fechas;
         $fecha = $fechas->getFechaLetras($fechacotizacion);
         $numero = str_pad($cotizacion_id,6,"0",STR_PAD_LEFT);
-        $productos = CotizacionesProductos::where('cotizaciones_id',$cotizacion_id)->get();
+        $productos = $cotizacion->ProductosActivos;
         $titulo ="COTIZACION N° ".$numero;
         $horario ="Horario de atención: De Lunes a Viernes de 9am a 7pm y Sábado de 9am a 1pm.";
         $piepagina = $horario;

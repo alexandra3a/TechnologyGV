@@ -32,7 +32,7 @@ class CotizacionesProductosController extends Controller
         $message='La oportunidad fue registrada con éxito!!';
         $error='Error al registrar oportunidad...';
 
-        $cotizacionesproductos= CotizacionesProductos::where('cotizaciones_id',$request->cotizaciones_id)->get();
+        $cotizacionesproductos = Cotizaciones::findOrFail($request->cotizaciones_id)->ProductosActivos;
         $productos=Productos::where('state',1)->get();
 
         $state=1;
@@ -201,7 +201,7 @@ class CotizacionesProductosController extends Controller
         $fechas = new Fechas;
         $fecha = $fechas->getFechaLetras($fechacotizacion);
         $numero = str_pad($cotizacion_id,6,"0",STR_PAD_LEFT);
-        $productos = CotizacionesProductos::where('cotizaciones_id',$cotizacion_id)->get();
+        $productos = $cotizacion->ProductosActivos;
         $ejecutiva = User::find($oportunidad->ejecutiva_ventas_id);
         $titulo ="COTIZACION N° ".$numero;
         $horario ="Horario de atención: De Lunes a Viernes de 9am a 7pm y Sábado de 9am a 1pm.";

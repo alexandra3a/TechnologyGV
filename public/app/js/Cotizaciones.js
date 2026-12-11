@@ -769,7 +769,7 @@
 
     function actualizarCotizacion() { 
         var cotizaciones_id = $("#cotizaciones_id").val();
-        var oportunidades_id = cotizaciones_id;
+        var oportunidades_id = $('#preview_oportunidad_id').length ? $('#preview_oportunidad_id').val() : cotizaciones_id;
         var clientes_id = $("#clientes_id").val();
         var descripcion = $("#descripcion").val();
         var contactos_id = $("#contactos_id").val();
@@ -902,7 +902,7 @@
 
     function enviarCotizacion() {
         var cotizaciones_id=$('#cotizaciones_id').val();
-        var oportunidad_id=cotizaciones_id;
+        var oportunidad_id = $('#preview_oportunidad_id').length ? $('#preview_oportunidad_id').val() : cotizaciones_id;
         $.confirm({
             title: 'Enviar Cotización',
             content: '¿Esta seguro de cotización actual a cliente?',
