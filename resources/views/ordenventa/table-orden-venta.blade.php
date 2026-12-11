@@ -1,5 +1,5 @@
 @php
-    $i = 0;
+    $i = method_exists($orden_venta, 'firstItem') ? $orden_venta->firstItem() - 1 : 0;
 @endphp
 @forelse ($orden_venta as $o)
     @php

@@ -33,9 +33,13 @@ use PDF;
 
 class OrdenCompraController extends Controller
 {
-    public function index(){
-        $orden_compra = OrdenCompra::where('state',1)->limit(100)->get();
-        $orden_compra = collect($orden_compra);
+    public function index(Request $request){
+        $orden_compra = \App\Support\ModuleListing::paginate(
+            OrdenCompra::with('Estados')->where('state', 1), $request, ['proveedor', 'ruc', 'ejecutivo']
+        );
+        if ($request->ajax()) {
+            return \App\Support\ModuleListing::response($orden_compra, 'ordencompra.table-listing', compact('orden_compra'));
+        }
         return view('ordencompra.index',compact('orden_compra'));
     }
 

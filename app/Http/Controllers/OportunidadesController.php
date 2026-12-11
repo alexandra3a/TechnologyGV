@@ -38,6 +38,9 @@ class OportunidadesController extends Controller
     {
         $search = $request->input('search');
         $oportunidades = Oportunidades::searchOportunidades($search);
+        if ($request->ajax()) {
+            return \App\Support\ModuleListing::response($oportunidades, 'oportunidades.table-listing', compact('oportunidades'));
+        }
         $monedas = Monedas::where('state', 1)->get();
         $clientes = Clientes::where('tipos_empresas_id', 2)->where('state', 1)->get();
         $contactos = Personas::where('state', 1)->get();

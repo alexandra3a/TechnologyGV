@@ -873,52 +873,6 @@
     }
 
     //SEARCH
-    $(document).on('click', '#paginacionCotizaciones a', function(e) {
-        e.preventDefault();
-        var url = $(this).attr('href');
-        cargarCotizacionesConAjax(url);
-    });
-    
-    function cargarCotizacionesConAjax(url) {
-        var termino = $("#buscadorcotizaciones").val();
-        $.ajax({
-            type: "POST",
-            url: url,
-            data: {
-                '_token': $('input[name=_token]').val(),
-                'termino': termino,
-            },
-            success: function(response) {
-                if (response.state == 1) {
-                    $("#tablaCotizaciones").html(response.tabla);
-                    $("#paginacionCotizaciones").html(response.paginacion);
-                }
-            }
-        });
-    }
-    
-    function buscarCotizacion() {
-        var termino = $("#buscadorcotizaciones").val();
-        console.log('test');
-        //if(e.keyCode===13){
-        $.ajax({
-            type: "post",
-            url: "/searchCotizacion",
-            data: {
-                '_token': $('input[name=_token]').val(),
-                'termino': termino,
-            },
-            //dataType: "dataType",
-            success: function (response) {
-                if (response.state==1) {
-                    $("#tablaCotizaciones").html(response.tabla);
-                    $("#paginacionCotizaciones").html(response.paginacion);
-                }
-            }
-        });
-        //}    
-    }
-    
     function limpiarBuscadorCotizacion(){
         $("#buscadorcotizaciones").val('');
         buscarCotizacion();

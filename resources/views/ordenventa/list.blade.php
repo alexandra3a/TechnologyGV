@@ -11,17 +11,17 @@
 
                     <div class="ergo-toolbar-actions">
                         <div class="ergo-search">
-                            <span class="ergo-search-icon">
+                            <button type="button" class="ergo-search-icon" onclick="buscarOrdenVenta()" aria-label="Buscar">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
                                 </svg>
-                            </span>
-                            <input wire:model.lazy="search" type="text" class="ergo-search-input" placeholder="{{ __('Buscar orden de venta') }}..." id="buscadorordenventa" name="buscadorordenventa" onblur="buscarOrdenVenta(this)">
-                            <span class="ergo-search-clear">
-                                <svg class="w-5 h-5" wire:click="clear" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            </button>
+                            <input wire:model.lazy="search" type="text" class="ergo-search-input" placeholder="{{ __('Buscar orden de venta') }}..." id="buscadorordenventa" name="buscadorordenventa">
+                            <button data-listing-clear="OrdenVenta" type="button" class="ergo-search-clear" aria-label="Limpiar búsqueda">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                                 </svg>
-                            </span>
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -50,7 +50,7 @@
                             <tbody class="tbody-ergo" id="listaOrdenVenta">
                                 @include('ordenventa.table-orden-venta')
                             </tbody>
-                        </table>
+                        </table><div id="paginacionOrdenVenta" class="px-4 py-4">{{ $orden_venta->links() }}</div>
                     </div>
                 </div>
             </div>
@@ -177,23 +177,5 @@
         }
     }
 
-    function buscarOrdenVenta() {
-        var termino = $("#buscadorordenventa").val();
-        $.ajax({
-            type: "post",
-            url: "/searchOrdenVenta",
-            data: {
-                '_token': $('input[name=_token]').val(),
-                'termino': termino,
-            },
-            success: function (response) {
-                console.log(response);
-                if (response.state==1) {
-                    toastr.success(response.message);
-                    var ordenventa = response.tabla;
-                    $("#listaOrdenVenta").html(ordenventa);
-                }
-            }
-        });
-    }
+    
 </script>

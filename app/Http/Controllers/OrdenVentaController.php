@@ -33,20 +33,30 @@ use PDF;
 
 class OrdenVentaController extends Controller
 {
-    public function index(){
-        $monedas=Monedas::where('state',1)->get();
-        $orden_venta = OrdenVentaProductos::whereNull('orden_compra_id')->get();
-        $proveedores = Proveedores::where('state',1)->where('tipos_empresas_id','1')->get();
-        // $orden_venta = OrdenVenta::where('state',1)->orderBy('id','desc')->limit(200)->get();
-        $orden_venta = OrdenVenta::with([
-    'Cotizaciones.Oportunidades.Clientes',
-    'Estados'
-])->where('state',1)
- ->orderBy('id','desc')
- ->limit(200)
- ->get();
-
-        // $orden_venta = collect($orden_venta);
+    public function index(Request $request){
+        $query = OrdenVenta::with(['Cotizaciones.Oportunidades.Clientes', 'Estados'])->where('state', 1);
+        $term = trim((string) $request->input('search', ''));
+        if ($term !== '') {
+            $operator = $query->getConnection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
+            $query->where(function ($filter) use ($term, $operator) {
+                $filter->where('numero_orden_compra', $operator, '%'.$term.'%')
+                    ->orWhereHas('Cotizaciones.Oportunidades.Clientes', function ($client) use ($term, $operator) {
+                        $client->where('razon_social', $operator, '%'.$term.'%');
+                    })
+                    ->orWhereHas('Cotizaciones.Oportunidades', function ($opportunity) use ($term, $operator) {
+                        $opportunity->where('descripcion', $operator, '%'.$term.'%');
+                    });
+                if (ctype_digit($term)) {
+                    $filter->orWhere('id', (int) $term)->orWhere('cotizaciones_id', (int) $term);
+                }
+            });
+        }
+        $orden_venta = $query->orderByDesc('id')->paginate(10);
+        if ($request->ajax()) {
+            return \App\Support\ModuleListing::response($orden_venta, 'ordenventa.table-orden-venta', compact('orden_venta'));
+        }
+        $monedas = Monedas::where('state', 1)->get();
+        $proveedores = Proveedores::where('state', 1)->where('tipos_empresas_id', 1)->get();
         return view('ordenventa.index',compact('orden_venta','proveedores','monedas'));
     }
 

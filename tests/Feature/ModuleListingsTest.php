@@ -1,0 +1,83 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Http\Controllers\ClientesController;
+use App\Http\Controllers\MarcasController;
+use App\Http\Controllers\ProductosController;
+use App\Http\Controllers\ProveedoresController;
+use App\Http\Controllers\UnidadesMedidasController;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
+
+class ModuleListingsTest extends TestCase
+{
+    public static function modules(): array
+    {
+        return [
+            'clientes' => [ClientesController::class, 'empresas', 'razon_social', 2],
+            'proveedores' => [ProveedoresController::class, 'empresas', 'razon_social', 1],
+            'productos' => [ProductosController::class, 'productos', 'producto', null],
+            'marcas' => [MarcasController::class, 'marcas', 'marca', null],
+            'unidades' => [UnidadesMedidasController::class, 'unidades_medidas', 'unidad_medida', null],
+        ];
+    }
+
+    /** @dataProvider modules */
+    public function test_search_paginates_all_matches_and_excludes_inactive_records($controller, $table, $field, $type): void
+    {
+        // Use a dedicated in-memory connection; do not run application migrations.
+        config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:']);
+        DB::purge('sqlite');
+        Schema::create($table, function (Blueprint $schema) {
+            $schema->id();
+            foreach (['razon_social', 'ruc_dni', 'direccion', 'correo', 'celular', 'telefono',
+                'producto', 'numero_parte', 'descripcion', 'marca', 'unidad_medida', 'abreviatura'] as $column) {
+                $schema->string($column)->nullable();
+            }
+            $schema->integer('state');
+            $schema->integer('tipos_empresas_id')->nullable();
+        });
+        for ($i = 1; $i <= 12; $i++) {
+            DB::table($table)->insert([$field => 'Coincide '.$i, 'state' => 1, 'tipos_empresas_id' => $type]);
+        }
+        DB::table($table)->insert([$field => 'Coincide inactivo', 'state' => 0, 'tipos_empresas_id' => $type]);
+        DB::table($table)->insert([$field => 'Otro registro', 'state' => 1, 'tipos_empresas_id' => $type]);
+        if ($type !== null) {
+            DB::table($table)->insert([$field => 'Coincide otro tipo', 'state' => 1, 'tipos_empresas_id' => 3 - $type]);
+        }
+
+        $first = $this->listing($controller, ['search' => ' coincide ', 'page' => 1]);
+        $this->assertSame(1, $first['state']);
+        $this->assertStringContainsString('Coincide 12', $first['tabla']);
+        $this->assertStringNotContainsString('inactivo', $first['tabla']);
+        $this->assertStringNotContainsString('otro tipo', $first['tabla']);
+        $this->assertStringNotContainsString('Otro registro', $first['tabla']);
+        $this->assertStringContainsString('page=2', $first['paginacion']);
+
+        $second = $this->listing($controller, ['search' => 'coincide', 'page' => 2]);
+        $this->assertStringContainsString('Coincide 1', $second['tabla']);
+        $this->assertStringNotContainsString('Coincide 12', $second['tabla']);
+        $this->assertMatchesRegularExpression('/>\s*11\s*</', strip_tags($second['tabla'], '<td><p>'));
+
+        $empty = $this->listing($controller, ['search' => 'sin coincidencias']);
+        $this->assertStringContainsString('No se encontraron', $empty['tabla']);
+
+        $cleared = $this->listing($controller, ['search' => '']);
+        $this->assertStringContainsString('Otro registro', $cleared['tabla']);
+
+        $beyondLast = $this->listing($controller, ['page' => 10]);
+        $this->assertSame(2, $beyondLast['page']);
+    }
+
+    private function listing(string $controller, array $parameters): array
+    {
+        $request = Request::create('/listado', 'GET', $parameters, [], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+        $this->app->instance('request', $request);
+
+        return (new $controller)->index($request)->getData(true);
+    }
+}

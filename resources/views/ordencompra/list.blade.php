@@ -5,7 +5,7 @@
         </div>
         <div class="block w-full mt-3 rounded-md sm:mt-1 sm:ml-6">
             <h2 class="text-xl font-semibold leading-tight ergo-text-plomo" id="titleMarca">
-                PRODUCTOS PENDIENTES POR COMPRAR
+                ÓRDENES DE COMPRA
             </h2>
         </div>
         <div class="relative w-full mt-3 rounded-md shadow-sm sm:mt-1">
@@ -14,54 +14,15 @@
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                 </span>
             </div>
-            <input wire:model.lazy='search'  type="text" class="block w-full pl-10 pr-10 border-gray-300 rounded-md focus:border-blue-300 focus:ring focus:ring-blue-200 focus:ring-opacity-50 sm:text-sm" placeholder="{{ __('Search') }}..." id="buscadoroportunidad" name="buscadoroportunidad" >
+            <input wire:model.lazy='search'  type="text" class="block w-full pl-10 pr-10 border-gray-300 rounded-md focus:border-blue-300 focus:ring focus:ring-blue-200 focus:ring-opacity-50 sm:text-sm" placeholder="{{ __('Search') }}..." id="buscadorordencompra" name="buscadorordencompra" >
             <div class="absolute inset-y-0 right-0 flex items-center mx-2 text-gray-300 hover:text-gray-500 hover:cursor-pointer">
-                <svg class="w-6 h-6" wire:click="clear" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <svg class="w-6 h-6" data-listing-clear="OrdenCompra" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
             </div>
         </div>
     </div>
     <div class="inline-block w-full overflow-auto">
         <div class="w-full">
-            <table id="tableOrdenVentaProductos" class="w-full mb-0 leading-normal rounded-l-lg shadow-sm table-fixed table-ergo">
-                <thead class="rounded-l-lg thead-ergo" id="cabeceraOrdenVentaProductos" style="height: 50px">
-                    <tr class="tr-ergo">
-                        <th class="px-3 py-3 text-xs tracking-wider text-center bg-white rounded-l-lg ergo-color-texto-cabecera" style="width: 10%">N°</th>
-                        <th class="px-3 py-3 text-xs tracking-wider text-center bg-white ergo-color-texto-cabecera" style="width: 30%">N° Orden Compra</th>
-                        <th class="px-3 py-3 text-xs tracking-wider text-center bg-white ergo-color-texto-cabecera w-50" style="width: 30%">Proveedor</th>
-                        <th class="px-3 py-3 text-xs tracking-wider text-center bg-white ergo-color-texto-cabecera w-50" style="width: 30%">Ejecutivo</th>
-                        <th class="px-3 py-3 text-xs tracking-wider text-center bg-white ergo-color-texto-cabecera w-50" style="width: 30%">Importe</th>
-                        <th class="px-3 py-3 text-xs tracking-wider text-center bg-white ergo-color-texto-cabecera w-50" style="width: 30%">Estado</th>
-                        <th class="px-3 py-3 text-xs tracking-wider text-center bg-white ergo-color-texto-cabecera w-50" style="width: 20%">Opciones</th>
-                    </tr>
-                </thead>
-                <tbody class="tbody-ergo" id=listaOrdenCompra>
-                    @php
-                        $i=0;
-                    @endphp
-                    @foreach ($orden_compra as $o)
-                    @php
-                        $i++;
-                    @endphp
-                    <tr class="ergo-border-top-width tr-ergo" id="pago{{ $o->id }}" data-pid="{{ $o->id }}">
-                        <td class="px-3 py-3 text-sm tracking-wider border-gray-200 rounded-l-lg border-b-1 ergo-bg-white" ><p class="text-center text-gray-900 whitespace-no-wrap">{{ $i }}</p></td>
-                        <td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap">{{ $o->id }}</p></td>
-                        
-                        <td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap">{{ $o->proveedor }}</p></td>
-                        <td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap">{{ $o->ejecutivo }}</p></td>
-                        <td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap">{{ $o->importe_total }}</p></td>
-                        <td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap">{{ $o->Estados->estado }}</p></td>
-                        <td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  >
-                            <div class="flex items-center">
-                                <div class="ml-4 text-sm">
-                                    <a class="mr-4" href="{{url('detalleOrdenCompra',array($o->id))}}"><i class="fi fi-rr-eye"></i></a> 
-                                    <button class="ml-4" onclick="eliminarOrdebCompra({{ $o->id }});"><i class="fi fi-rr-trash"></i></button>
-                                </div>
-                            </div>
-                        </td>
-                    </tr>
-                    @endforeach
-                </tbody>
-            </table>
+            <div id="tablaOrdenCompra">@include('ordencompra.table-listing')</div><div id="paginacionOrdenCompra" class="px-4 py-4">{{ $orden_compra->links() }}</div>
         </div>
     </div>
 </div>

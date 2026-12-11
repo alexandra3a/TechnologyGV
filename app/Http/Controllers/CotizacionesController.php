@@ -277,10 +277,7 @@ class CotizacionesController extends Controller
         $termino = $request->termino;
         $oportunidades = Oportunidades::searchOportunidades($termino);
         $state=1;
-        $tabla = view('cotizaciones.table-cotizaciones', compact('oportunidades'))->render();
-        $paginacion = $oportunidades->appends(['termino' => $termino])->links()->render();
-
-        return response()->json(['message'=>$message, 'error'=>$error, 'oportunidades'=>$oportunidades, 'state'=>$state, 'tabla'=>$tabla, 'paginacion'=>$paginacion]);
+        return \App\Support\ModuleListing::response($oportunidades, 'cotizaciones.table-cotizaciones', compact('oportunidades'));
     }
     
     public function list(){

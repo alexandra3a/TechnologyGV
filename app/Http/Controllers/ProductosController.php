@@ -13,11 +13,14 @@ use PDF;
 
 class ProductosController extends Controller
 {
-        public function index(){
-                $productos = Productos::where('state',1)->orderBy('id', 'desc')->paginate(10);
-                $marcas = Marcas::where('state',1)->get();
-		return view('productos.index')->with('productos',$productos)->with('marcas',$marcas);
+        public function index(Request $request){
+        $productos = \App\Support\ModuleListing::paginate(Productos::where('state', 1), $request, ['producto','numero_parte','descripcion']);
+        if ($request->ajax()) {
+            return \App\Support\ModuleListing::response($productos, 'productos.table-listing', compact('productos'));
         }
+        $marcas = Marcas::where('state', 1)->get();
+        return view('productos.index')->with('productos', $productos)->with('marcas', $marcas);
+    }
 
         public function show(Request $request){
                 $message='La producto fue registrada con éxito!!';
@@ -84,7 +87,10 @@ class ProductosController extends Controller
                 $message='';
                 $error='';
                 $buscar='%'.$request->producto.'%';
-                $productos=Productos::where('producto','like',$buscar)->orWhere('numero_parte','like',$buscar)->where('state',1)->get();//->orWhere('descripcion','like',$buscar)
+                $operator = Productos::query()->getConnection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
+                $productos = Productos::where('state', 1)->where(function ($query) use ($buscar, $operator) {
+                    $query->where('producto', $operator, $buscar)->orWhere('numero_parte', $operator, $buscar);
+                })->orderByDesc('id')->get();//->orWhere('descripcion','like',$buscar)
                 $state=1;
                 return response()->json(['message'=>$message, 'error'=>$error, 'productos'=>$productos,'state'=>$state]);
         }

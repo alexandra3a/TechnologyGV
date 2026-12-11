@@ -12,9 +12,13 @@ use PDF;
 
 class UnidadesMedidasController extends Controller
 {
-    public function index(){
-        $unidadesmedidas = UnidadesMedidas::where('state',1)->get();
-        return view('unidadesmedidas.index')->with('unidadesmedidas',$unidadesmedidas);
+    public function index(Request $request){
+        $unidadesmedidas = \App\Support\ModuleListing::paginate(UnidadesMedidas::where('state', 1), $request, ['unidad_medida','abreviatura']);
+        if ($request->ajax()) {
+            return \App\Support\ModuleListing::response($unidadesmedidas, 'unidadesmedidas.table-listing', compact('unidadesmedidas'));
+        }
+        
+        return view('unidadesmedidas.index')->with('unidadesmedidas', $unidadesmedidas);
     }
 
     public function show(Request $request){

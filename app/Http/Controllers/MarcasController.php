@@ -12,9 +12,13 @@ use PDF;
 
 class MarcasController extends Controller
 {
-    public function index(){
-        $marcas = Marcas::where('state',1)->get();
-        return view('marcas.index')->with('marcas',$marcas);
+    public function index(Request $request){
+        $marcas = \App\Support\ModuleListing::paginate(Marcas::where('state', 1), $request, ['marca','descripcion']);
+        if ($request->ajax()) {
+            return \App\Support\ModuleListing::response($marcas, 'marcas.table-listing', compact('marcas'));
+        }
+        
+        return view('marcas.index')->with('marcas', $marcas);
     }
 
     public function show(Request $request){

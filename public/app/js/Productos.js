@@ -184,7 +184,7 @@ function actualizarProducto(id) {
 function eliminarProducto(id) {
     $.confirm({
         title: 'Eliminar producto',
-        content: 'è¢ƒEsta seguro de eliminar el producto seleccionado?',
+        content: 'ÔøΩÔøΩÔøΩEsta seguro de eliminar el producto seleccionado?',
         closeIcon: true,
         closeIconClass: 'fa fa-close',
         type: 'red',
@@ -205,36 +205,3 @@ function eliminarProducto(id) {
     });
 }
 
-function buscarProducto() {
-    $.ajax({
-        type: 'post',
-        url: '/searchProducto',
-        data: {
-            _token: $('input[name=_token]').val(),
-            producto: $('#buscadorproductos').val()
-        },
-        success: function (response) {
-            if (response.state === 1) {
-                updateProductosTable(response.productos || []);
-                return;
-            }
-
-            toastr.error(response.error || 'No se pudo realizar la busqueda.');
-        },
-        error: function () {
-            toastr.error('No se pudo realizar la busqueda.');
-        }
-    });
-}
-
-$(document).on('keydown', '#buscadorproductos', function (event) {
-    if (event.key === 'Enter') {
-        event.preventDefault();
-        buscarProducto();
-    }
-});
-
-$(document).on('click', '#limpiarbuscadorproductos', function () {
-    $('#buscadorproductos').val('');
-    buscarProducto();
-});

@@ -1,0 +1,93 @@
+(function ($) {
+    'use strict';
+
+    var listings = [
+        ['Clientes', 'cliente', 'Cliente'],
+        ['Productos', 'productos', 'Producto'],
+        ['Proveedores', 'proveedor', 'Proveedor'],
+        ['Marcas', 'marcas', 'Marca'],
+        ['UnidadesMedidas', 'unidadesmedidas', 'UnidadMedida'],
+        ['Oportunidades', 'oportunidad', 'Oportunidad'],
+        ['OrdenVenta', 'ordenventa', 'OrdenVenta'],
+        ['OrdenCompra', 'ordencompra', 'OrdenCompra'],
+        ['Cotizaciones', 'cotizaciones', 'Cotizacion']
+    ];
+
+    listings.forEach(function (config) {
+        var module = config[0];
+        var input = '#buscador' + config[1];
+        var pagination = '#paginacion' + module;
+        var table = module === 'OrdenVenta' ? '#listaOrdenVenta' : '#tabla' + module;
+        var page = 1;
+        var request;
+        var timer;
+        var version = 0;
+
+        function load(nextPage) {
+            if (!$(table).length) return;
+            clearTimeout(timer);
+            var currentVersion = ++version;
+            if (request) request.abort();
+            var data = { search: ($(input).val() || '').trim(), page: nextPage || 1 };
+            var quotation = module === 'Cotizaciones';
+            if (quotation) {
+                data.termino = data.search;
+                data._token = $('input[name=_token]').val() || $('meta[name=csrf-token]').attr('content');
+            }
+            $(table).attr('aria-busy', 'true');
+            request = $.ajax({
+                url: quotation ? '/searchCotizacion' : '/' + module,
+                type: quotation ? 'POST' : 'GET',
+                dataType: 'json',
+                data: data
+            }).done(function (response) {
+                if (currentVersion !== version) return;
+                if (response.state !== 1) {
+                    toastr.error('No se pudo cargar el listado.');
+                    return;
+                }
+                if (response.page) {
+                    load(response.page);
+                    return;
+                }
+                page = data.page;
+                $(table).html(response.tabla);
+                $(pagination).html(response.paginacion);
+            }).fail(function (xhr, status) {
+                if (status !== 'abort') toastr.error('No se pudo cargar el listado. Intente nuevamente.');
+            }).always(function () {
+                if (currentVersion === version) $(table).removeAttr('aria-busy');
+            });
+        }
+
+        window['buscar' + config[2]] = function () { load(1); };
+        $(document).on('click', pagination + ' a', function (event) {
+            event.preventDefault();
+            load(Number(new URL(this.href, window.location.href).searchParams.get('page')) || 1);
+        });
+        $(document).on('keydown', input, function (event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                load(1);
+            }
+        });
+        $(document).on('input', input, function () {
+            // Invalidate an older response as soon as the search term changes.
+            ++version;
+            if (request) request.abort();
+            clearTimeout(timer);
+            timer = setTimeout(function () { load(1); }, 300);
+        });
+        $(document).on('click', '#limpiarbuscador' + config[1] + ', [data-listing-clear="' + module + '"]', function () {
+            $(input).val('');
+            load(1);
+        });
+        $(document).ajaxSuccess(function (event, xhr, settings, response) {
+            var path = new URL(settings.url, window.location.href).pathname;
+            if (response && response.state === 1 &&
+                new RegExp('^/(store|update|delete)' + config[2] + '$').test(path)) {
+                load(page);
+            }
+        });
+    });
+})(jQuery);

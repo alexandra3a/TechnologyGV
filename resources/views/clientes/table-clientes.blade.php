@@ -4,7 +4,7 @@
             <th class="px-3 py-3 text-center rounded-l-lg" style="width: 8%">Nro</th>
             <th class="px-3 py-3 text-center" style="width: 28%">Razón Social</th>
             <th class="px-3 py-3 text-center" style="width: 14%">RUC</th>
-            <th class="px-3 py-3 text-center" style="width: 25%">Dirección/th>
+            <th class="px-3 py-3 text-center" style="width: 25%">Dirección</th>
             <th class="px-3 py-3 text-center" style="width: 10%">Teléfono</th>
             <th class="px-3 py-3 text-center" style="width: 15%">Opciones</th>
         </tr>
@@ -48,8 +48,8 @@
                 @endphp
             @empty
                 <tr>
-                    <td colspan="7" class="ergo-empty-state">
-                        No se encontraron cotizaciones con los filtros actuales.
+                    <td colspan="6" class="ergo-empty-state">
+                        No se encontraron clientes con los filtros actuales.
                     </td>
                 </tr>
             @endforelse

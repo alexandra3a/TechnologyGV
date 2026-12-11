@@ -5,7 +5,7 @@
                         '<input class="hidden" type="number" id="proveedor_id" name="proveedor_id" value="'+id+'" />'+
                         '<div>'+
                             '<div class="col-span-6 mt-3 sm:col-span-4">'+
-                                '<label for="razon_social_proveedor" class="block text-sm font-medium text-gray-700">Razón Social</label>'+
+                                '<label for="razon_social_proveedor" class="block text-sm font-medium text-gray-700">Raz锟斤拷n Social</label>'+
                                 '<input class="w-full mt-1 transition ease-in-out border border-gray-300 border-solid rounded-l-lg shadow-sm focus:text-gray-700 focus:bg-white focus:border-blue-600 focus:outline-none" type="text" id="razon_social_proveedor" name="razon_social_proveedor" value="'+razon_social+'" />'+
                             '</div>'+
                         '</div>'+
@@ -17,7 +17,7 @@
                         '</div>'+
                         '<div>'+
                             '<div class="col-span-6 mt-3 sm:col-span-4">'+
-                                '<label for="direccion_proveedor" class="block text-sm font-medium text-gray-700">Dirección</label>'+
+                                '<label for="direccion_proveedor" class="block text-sm font-medium text-gray-700">Direcci锟斤拷n</label>'+
                                 '<input class="w-full mt-1 transition ease-in-out border border-gray-300 border-solid rounded-l-lg shadow-sm focus:text-gray-700 focus:bg-white focus:border-blue-600 focus:outline-none" type="text" id="direccion_proveedor" name="direccion_proveedor" value="'+direccion+'"  />'+
                             '</div>'+
                         '</div>'+
@@ -36,7 +36,7 @@
                         '</div>'+
                         '<div>'+
                             '<div class="col-span-6 mt-3 sm:col-span-4">'+
-                                '<label for="telefono_proveedor" class="block text-sm font-medium text-gray-700">Teléfono</label>'+
+                                '<label for="telefono_proveedor" class="block text-sm font-medium text-gray-700">Tel锟斤拷fono</label>'+
                                 '<input class="w-full mt-1 transition ease-in-out border border-gray-300 border-solid rounded-l-lg shadow-sm focus:text-gray-700 focus:bg-white focus:border-blue-600 focus:outline-none" type="text" id="telefono_proveedor" name="telefono_proveedor" value="'+telefono+'"  />'+
                             '</div>'+
                         '</div>'+
@@ -238,7 +238,7 @@
     function eliminarProveedor(id) {
         $.confirm({
             title: 'Eliminar',
-            content: '¿Esta seguro de eliminar al proveedor seleccionada?',
+            content: '锟�0锟�7Esta seguro de eliminar al proveedor seleccionada?',
             columnClass: 'col-md-12',
             closeIcon: true,
             closeIconClass: 'fa fa-close',
@@ -288,27 +288,4 @@
         });
     }
 
-    function buscarProveedor() {
-        var termino = ($('#buscadorproveedor').val() || '').toLowerCase().trim();
-
-        $('#listaProveedores tr').each(function () {
-            var texto = $(this).text().toLowerCase();
-            $(this).toggle(texto.indexOf(termino) !== -1);
-        });
-    }
-
-    $(document).on('keydown', '#buscadorproveedor', function (event) {
-        if (event.key === 'Enter') {
-            event.preventDefault();
-            buscarProveedor();
-        }
-    });
-
-    $(document).on('input', '#buscadorproveedor', function () {
-        buscarProveedor();
-    });
-
-    $(document).on('click', '#limpiarbuscadorproveedor', function () {
-        $('#buscadorproveedor').val('');
-        buscarProveedor();
-    });
+    

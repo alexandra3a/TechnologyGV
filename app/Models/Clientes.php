@@ -31,24 +31,11 @@ class Clientes extends Model
     }*/
 
     public static function searchClientes($termino){
-        return selft::select(
-            'id',
-            'razon_social',
-            'ruc_dni',
-            'direccion',
-            'correo',
-            'celular',
-            'telefono',
-            'tipos_empresas_id',
-            'state'
-        )
-        ->where(function ($query) use ($termino) {
-            $query->where('ruc_dni', 'ILIKE', '%' . $termino . '%')
-                ->orWhere('razon_social', 'ILIKE', '%' . $termino . '%');
-        })
-        ->where('tipos_empresas_id', 2)
-        ->where('state', 1)
-        ->orderByDesc('id')
-        ->paginate(10);
+        $request = new \Illuminate\Http\Request(['search' => $termino]);
+        return \App\Support\ModuleListing::paginate(
+            self::where('state', 1)->where('tipos_empresas_id', 2),
+            $request,
+            ['razon_social', 'ruc_dni']
+        );
     }
 }

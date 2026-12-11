@@ -14,46 +14,16 @@
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                 </span>
             </div>
-            <input wire:model.lazy='search'  type="text" class="block w-full pl-10 pr-10 border-gray-300 rounded-md focus:border-blue-300 focus:ring focus:ring-blue-200 focus:ring-opacity-50 sm:text-sm" placeholder="{{ __('Search') }}...">
+            <input id="buscadorunidadesmedidas"  type="text" class="block w-full pl-10 pr-10 border-gray-300 rounded-md focus:border-blue-300 focus:ring focus:ring-blue-200 focus:ring-opacity-50 sm:text-sm" placeholder="{{ __('Search') }}...">
             <div class="absolute inset-y-0 right-0 flex items-center mx-2 text-gray-300 hover:text-gray-500 hover:cursor-pointer">
-                <svg class="w-6 h-6" wire:click="clear" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <svg class="w-6 h-6" data-listing-clear="UnidadesMedidas" role="button" tabindex="0" aria-label="Limpiar búsqueda" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
             </div>
         </div>
     </div>
     <div class="inline-block w-full">
         <div class="w-full">
-            <table id="table_id0" class="w-full mb-0 leading-normal rounded-l-lg shadow-sm table-fixed table-ergo">
-                <thead class="rounded-l-lg thead-ergo" style="height: 50px">
-                    <tr class="tr-ergo">
-                        <th class="px-3 py-3 text-xs tracking-wider text-center bg-white rounded-l-lg ergo-color-texto-cabecera" style="width: 10%">N°</th>
-                        <th class="px-3 py-3 text-xs tracking-wider text-center bg-white ergo-color-texto-cabecera" style="width: 30%">Unidad</th>
-                        <th class="px-3 py-3 text-xs tracking-wider text-center bg-white ergo-color-texto-cabecera w-50" style="width: 30%">Abreviado</th>
-                        <th class="px-3 py-3 text-xs tracking-wider text-center bg-white ergo-color-texto-cabecera w-50" style="width: 40%">Opciones</th>
-                    </tr>
-                </thead>
-                <tbody class="tbody-ergo" id=listaUnidadesMedidas>
-                    @php
-                        $i=0;
-                    @endphp
-                    @foreach ($unidadesmedidas as $um)
-                    @php
-                        $i++;
-                    @endphp
-                    <tr class="ergo-border-top-width tr-ergo" id="unidadmedida-{{ $um->id }}">
-                        <td class="px-3 py-3 text-sm tracking-wider border-gray-200 rounded-l-lg border-b-1 ergo-bg-white" ><p class="text-center text-gray-900 whitespace-no-wrap">{{ $i }}</p></td>
-                        <td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap">{{ $um->unidad_medida }}</p></td>
-                        <td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap">{{ $um->abreviatura }}</p></td>
-                        <td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  >
-                            <p class="text-center text-gray-900 whitespace-no-wrap">
-                                <button class="mr-4" onclick="mostrarUnidadMedida({{ $um->id }});"><i class="fi fi-rr-eye"></i></button> 
-                                <button class="ml-4 mr-4" onclick="actualizarUnidadMedida({{ $um->id }});"><i class="fi fi-rr-pencil"></i></button> 
-                                <button class="ml-4" onclick="eliminarUnidadMedida({{ $um->id }});"><i class="fi fi-rr-trash"></i></button>
-                            </p>
-                        </td>
-                    </tr>
-                    @endforeach
-                </tbody>
-            </table>
+            <div id="tablaUnidadesMedidas">@include('unidadesmedidas.table-listing')</div>
+<div id="paginacionUnidadesMedidas" class="px-4 py-4">{{ $unidadesmedidas->links() }}</div>
         </div>
     </div>
 </div>

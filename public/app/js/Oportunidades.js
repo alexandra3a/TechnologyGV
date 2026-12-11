@@ -340,35 +340,4 @@
     }
 
     //SEARCH
-    function buscarOportunidad() {
-        var termino = $("#buscadoroportunidad").val();
-        $.ajax({
-            type: "post",
-            url: "/searchOportunidad",
-            data: {
-                '_token': $('input[name=_token]').val(),
-                'termino': termino,
-            },
-            //dataType: "dataType",
-            success: function (response) {
-                if (response.state==1) {
-                    toastr.success(response.message);
-                    var i=0;
-                    var oportunidades = response.oportunidades;
-                    var listaOportunidad = oportunidades.map(function (oportunidad) {
-                        i++;
-                        return '<tr class="ergo-border-top-width"id="oportunidad-'+oportunidad.id+'">'+
-                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 rounded-l-lg border-b-1 ergo-bg-white" ><p class="text-center text-gray-900 whitespace-no-wrap">'+i+'</p></td>'+
-                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 rounded-l-lg border-b-1 ergo-bg-white" ><p class="text-center text-gray-900 whitespace-no-wrap">'+oportunidad.numero+'</p></td>'+
-                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-left text-gray-900 whitespace-no-wrap">'+oportunidad.razon_social+'</p></td>'+
-                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap">'+oportunidad.descripcion+'</p></td>'+
-                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap">'+oportunidad.created_at+'</p></td>'+
-                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap">'+oportunidad.estado+'</p></td>'+
-                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap"><button class="mr-4" onclick="mostrarOportunidad('+oportunidad.id+');"><i class="fi fi-rr-eye"></i></button> <button class="ml-4" onclick="eliminarOportunidad('+oportunidad.id+');"><i class="fi fi-rr-trash"></i></button></p></td>'+
-                                '</tr>';
-                    });
-                    $("#listaOportunidades").html(listaOportunidad);
-                }
-            }
-        });
-    }
+    

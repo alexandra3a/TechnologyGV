@@ -163,6 +163,7 @@
 
         @livewireScripts
 
+        <script src="{{ asset('/app/js/ModuleListings.js') }}"></script>
         <script src="{{ asset('/js/app.js') }}"></script>
         <script src="{{ asset('/js/all.js') }}"></script>
         <script defer>

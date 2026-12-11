@@ -12,9 +12,13 @@ use PDF;
 
 class ProveedoresController extends Controller
 {
-    public function index(){
-        $proveedores = Proveedores::where('state',1)->where('tipos_empresas_id',1)->get();
-        return view('proveedores.index')->with('proveedores',$proveedores);
+    public function index(Request $request){
+        $proveedores = \App\Support\ModuleListing::paginate(Proveedores::where('state', 1)->where('tipos_empresas_id', 1), $request, ['razon_social','ruc_dni']);
+        if ($request->ajax()) {
+            return \App\Support\ModuleListing::response($proveedores, 'proveedores.table-listing', compact('proveedores'));
+        }
+        
+        return view('proveedores.index')->with('proveedores', $proveedores);
     }
 
     public function show(Request $request){
