@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 (async () => {
     const root = path.resolve(__dirname, '..');
     const fixture = path.join(os.tmpdir(), 'technologygv-orders-browser');
-    const php = spawnSync('php', ['vendor/bin/phpunit', 'tests/Feature/OrdersTest.php', '--filter', 'test_creation_detail_and_pdf_render_with_the_current_layout'], {
+    const php = spawnSync('php', ['vendor/bin/phpunit', 'tests/Feature/OrdersTest.php', '--filter', 'test_creation_detail_and_pdf_render_with_the_current_layout|test_sale_detail_uses_standardized_layout_and_preserves_order_actions'], {
         cwd: root, env: { ...process.env, ORDERS_BROWSER_FIXTURES: '1' }, encoding: 'utf8', windowsHide: true
     });
     assert.equal(php.status, 0, php.stdout + php.stderr);
@@ -19,7 +19,8 @@ const assert = require('node:assert/strict');
         'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'];
     const browserPath = candidates.find(candidate => candidate && fs.existsSync(candidate));
     assert.ok(browserPath, 'Set ORDERS_TEST_BROWSER to a Chromium browser executable.');
-    let html = fs.readFileSync(path.join(fixture, 'create.html'), 'utf8');
+    function prepareHtml(file) {
+    let html = fs.readFileSync(path.join(fixture, file), 'utf8');
     html = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
     html = html.replace(/(href|src)="https?:\/\/[^/"\s]+\/(app|css|image|js)\//g, '$1="/$2/');
     html = html.replace(/action="https?:\/\/[^/"\s]+\//g, 'action="/');
@@ -27,11 +28,25 @@ const assert = require('node:assert/strict');
     html = html.replace('</body>', `<script src="/app/js/jquery-3.3.1.min.js"></script>
         <script>window.notifications=[];window.toastr={error:m=>notifications.push(m),success:m=>notifications.push(m)};</script>
         <script src="/app/js/OrdenCompra.js"></script></body>`);
+    return html;
+    }
+    const html = prepareHtml('create.html');
+    const saleHtml = prepareHtml('sale-detail.html');
     const submissions = [];
+    const saleUpdates = [];
     let pendingLoads = 0;
     const server = http.createServer((req, res) => {
         const url = new URL(req.url, 'http://localhost');
         if (url.pathname === '/') { res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.end(html); return; }
+        if (url.pathname === '/sale') { res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.end(saleHtml); return; }
+        if (url.pathname === '/updateOrdenVenta') {
+            let body = ''; req.on('data', chunk => { body += chunk; });
+            req.on('end', () => {
+                saleUpdates.push(new URLSearchParams(body));
+                res.setHeader('Content-Type', 'application/json');
+                res.end(JSON.stringify({ state: 1, message: 'Orden actualizada.' }));
+            }); return;
+        }
         if (url.pathname === '/OrdenCompra/pendientes') {
             ++pendingLoads;
             res.setHeader('Content-Type', 'application/json'); res.end(fs.readFileSync(path.join(fixture, 'pending.json'))); return;
@@ -131,6 +146,22 @@ const assert = require('node:assert/strict');
         await evaluate(`document.querySelector('#purchaseOrderForm').requestSubmit()`);
         await waitFor(() => evaluate(`location.pathname==='/created'`), 'successful save');
         assert.equal(submissions.length, 2);
+        await call('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1100, deviceScaleFactor: 1, mobile: false });
+        await call('Page.navigate', { url: 'http://127.0.0.1:' + port + '/sale' });
+        await waitFor(() => evaluate(`!!window.jQuery && !!document.querySelector('.ergo-sale-products') && document.readyState==='complete'`), 'sale detail load');
+        assert.equal(await evaluate(`document.querySelector('#estados_id').value`), '2');
+        assert.equal(await evaluate(`document.querySelector('#listaCotizacionesProductos').getBoundingClientRect().height<200`), true, 'One product must not stretch to half the viewport');
+        const saleShot = await call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
+        fs.writeFileSync(path.join(fixture, 'sale-order.png'), Buffer.from(saleShot.data, 'base64'));
+        await call('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: false });
+        assert.equal(await evaluate(`document.querySelector('.ergo-orders .ergo-table-scroll').getBoundingClientRect().right<=innerWidth`), true);
+        const saleMobile = await call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
+        fs.writeFileSync(path.join(fixture, 'sale-order-mobile.png'), Buffer.from(saleMobile.data, 'base64'));
+        await evaluate(`document.querySelector('#estados_id').value='1';document.querySelector('#btnActualizarOrdenVenta').click()`);
+        await waitFor(() => saleUpdates.length === 1, 'sale status update');
+        assert.equal(saleUpdates[0].get('orden_venta_id'), '1');
+        assert.equal(saleUpdates[0].get('estados_id'), '1');
+        process.stdout.write('Sale detail checks passed: standardized layout, compact rows, mobile table scrolling and save action.\n');
         process.stdout.write('Browser checks passed: selection, quantities, costs, totals, pending refresh, validation preservation and successful save.\nScreenshot: ' + path.join(fixture, 'purchase-order.png') + '\n');
     } finally {
         if (socket) socket.close();

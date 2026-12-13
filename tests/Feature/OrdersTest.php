@@ -252,4 +252,49 @@ class OrdersTest extends TestCase
         $this->get('/detalleOrdenCompra/9')->assertOk()->assertSee('Proveedor histórico');
         $this->get('/ProductosComprarProveedores')->assertRedirect(route('ordencompra.create'));
     }
+
+    public function test_sale_detail_uses_standardized_layout_and_preserves_order_actions(): void
+    {
+        Schema::create('personas', function (Blueprint $table) {
+            $table->id(); $table->integer('empresas_id'); $table->string('nombres');
+            $table->string('apellidos'); $table->integer('state')->default(1);
+        });
+        Schema::create('formas_pago', function (Blueprint $table) {
+            $table->id(); $table->string('forma_pago'); $table->string('abreviatura'); $table->integer('state')->default(1);
+        });
+        Schema::create('cotizaciones_productos', function (Blueprint $table) {
+            $table->id(); $table->integer('cotizaciones_id'); $table->string('descripcion_producto');
+            $table->string('stock'); $table->integer('cantidad');
+            foreach (['costo', 'margen_ganancia', 'precio', 'importe_subtotal'] as $column) $table->decimal($column);
+            $table->integer('state')->default(1);
+        });
+        Schema::table('users', function (Blueprint $table) { $table->integer('tipos_usuarios_id')->nullable(); $table->integer('state')->default(1); });
+        Schema::table('oportunidades', function (Blueprint $table) {
+            $table->integer('contactos_id')->nullable(); $table->integer('formas_pago_id')->nullable(); $table->integer('ejecutiva_ventas_id')->nullable();
+        });
+        Schema::table('orden_venta', fn (Blueprint $table) => $table->string('archivo_orden_compra')->nullable());
+        DB::table('personas')->insert(['id' => 1, 'empresas_id' => 3, 'nombres' => 'Contacto', 'apellidos' => 'de prueba']);
+        DB::table('formas_pago')->insert(['id' => 1, 'forma_pago' => 'Factura a 30 días', 'abreviatura' => 'F30']);
+        DB::table('users')->where('id', 1)->update(['tipos_usuarios_id' => 2]);
+        DB::table('oportunidades')->where('id', 10)->update(['contactos_id' => 1, 'formas_pago_id' => 1, 'ejecutiva_ventas_id' => 1]);
+        DB::table('orden_venta')->where('id', 1)->update(['estados_id' => 2, 'archivo_orden_compra' => 'ordenescompras/1/ejemplo.pdf']);
+        DB::table('cotizaciones_productos')->insert(['cotizaciones_id' => 20, 'descripcion_producto' => 'Monitor de oficina con soporte ajustable', 'stock' => 'STOCK',
+            'cantidad' => 1, 'costo' => 20.28, 'margen_ganancia' => 23.27416, 'precio' => 25, 'importe_subtotal' => 25]);
+
+        $response = $this->get('/detalleOrdenVenta/1')->assertOk()
+            ->assertSee('Datos del cliente')->assertSee('Condiciones comerciales')->assertSee('Detalle de productos')
+            ->assertSee('ergo-sale-products', false)->assertSee('ergo-orders', false)
+            ->assertSee('btnActualizarOrdenVenta', false)->assertSee('btnVistaPreviaOrdenVenta', false)
+            ->assertSee('Orden de compra del cliente')->assertSee('Monitor de oficina con soporte ajustable');
+        $this->assertDoesNotMatchRegularExpression('/style="background:\s*#e7e7e7/', $response->getContent());
+        if (getenv('ORDERS_BROWSER_FIXTURES')) {
+            $folder = sys_get_temp_dir().'/technologygv-orders-browser';
+            if (!is_dir($folder)) mkdir($folder, 0777, true);
+            file_put_contents($folder.'/sale-detail.html', $response->getContent());
+        }
+        $this->postJson('/updateOrdenVenta', ['orden_venta_id' => 1, 'estados_id' => 1])->assertOk();
+        $this->assertDatabaseHas('orden_venta', ['id' => 1, 'estados_id' => 1]);
+        DB::table('cotizaciones_productos')->where('cotizaciones_id', 20)->update(['state' => 0]);
+        $this->get('/detalleOrdenVenta/1')->assertOk()->assertSee('Esta orden no tiene productos registrados.');
+    }
 }
