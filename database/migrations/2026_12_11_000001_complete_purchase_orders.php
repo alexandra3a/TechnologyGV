@@ -3,6 +3,8 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Database\ConfigurationUrlParser;
 
 return new class extends Migration {
     public function up(): void
@@ -35,6 +37,19 @@ return new class extends Migration {
             $table->string('descripcion', 500);
             $table->timestamp('created_at');
         });
+        if (DB::getDefaultConnection() === 'pgsql_migrations') {
+            $application = (new ConfigurationUrlParser)->parseConfiguration(config('database.connections.pgsql'));
+            $username = $application['username'] ?? null;
+            if ($username && $username !== DB::connection()->getConfig('username')) {
+                $role = '"'.str_replace('"', '""', $username).'"';
+                DB::statement('GRANT SELECT, INSERT, UPDATE ON TABLE "orden_compra_detalles" TO '.$role);
+                DB::statement('GRANT SELECT, INSERT ON TABLE "orden_compra_eventos" TO '.$role);
+                foreach (['orden_compra_detalles', 'orden_compra_eventos'] as $table) {
+                    $sequence = DB::selectOne('SELECT pg_get_serial_sequence(?, ?) AS name', [$table, 'id'])->name;
+                    if ($sequence) DB::statement('GRANT USAGE, SELECT ON SEQUENCE '.$sequence.' TO '.$role);
+                }
+            }
+        }
     }
 
     public function down(): void

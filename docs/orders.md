@@ -36,6 +36,38 @@ php artisan view:clear
 
 La migración no se ha ejecutado en la base de datos real desde este entorno. No utilizar `migrate:fresh` ni restaurar volcados para instalar esta funcionalidad.
 
+### PostgreSQL: «debe ser dueño de la tabla orden_compra» (42501)
+
+`ALTER TABLE` requiere el rol propietario o un rol de mantenimiento con sus permisos. Los permisos normales de lectura/escritura de la aplicación no bastan. Consultar el propietario en la base de datos de destino:
+
+```sql
+SELECT schemaname, tablename, tableowner
+FROM pg_tables
+WHERE tablename = 'orden_compra';
+```
+
+La conexión opcional `pgsql_migrations` apunta a la misma base y esquema que `pgsql`, con credenciales separadas para mantenimiento. También respeta el destino definido mediante `DATABASE_URL`, sin heredar las credenciales de ese URL para migraciones. No cambia la conexión habitual de la aplicación ni el propietario de ninguna tabla.
+
+Publicar juntos `config/database.php`, `app/Support/PostgresMigrationConnection.php` y la migración actualizada. Configurar localmente en el `.env` del servidor las credenciales del propietario autorizado (o proporcionarlas como variables de entorno del proceso de mantenimiento):
+
+```dotenv
+DB_MIGRATION_USERNAME=propietario_de_la_tabla
+DB_MIGRATION_PASSWORD="clave_del_propietario"
+```
+
+Ese rol debe poder modificar `orden_compra`, crear tablas en el esquema configurado y registrar la ejecución en `migrations`. Mantener `DB_USERNAME`, `DB_PASSWORD`, `DB_CONNECTION` y `DB_SCHEMA` con la configuración habitual de la aplicación. Ejecutar:
+
+```sh
+php artisan config:clear
+php artisan migrate --database=pgsql_migrations --path=database/migrations/2026_12_11_000001_complete_purchase_orders.php --force
+php artisan route:clear
+php artisan view:clear
+```
+
+Al usar esta conexión, la migración también concede al usuario habitual de `pgsql` lectura, inserción y actualización de los detalles de compra; lectura e inserción de los eventos; y uso/lectura de sus secuencias. Estos permisos se limitan a los objetos nuevos del módulo. No se conceden privilegios de propietario ni de superusuario a la aplicación. Tras finalizar, retirar las credenciales de mantenimiento y volver a generar la caché de configuración si el despliegue la utiliza.
+
+Referencia: [PostgreSQL: ALTER TABLE](https://www.postgresql.org/docs/current/sql-altertable.html).
+
 ## Verificación
 
 ```sh
