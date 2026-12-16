@@ -55,5 +55,14 @@
                 </div>
             @endforelse
         </div>
+        @if(isset($hasMore) && $this->hasMore)
+            <div class="p-3 border-t border-slate-100">
+                <button type="button" wire:click="loadMore" wire:loading.attr="disabled"
+                    class="w-full px-4 py-2 text-sm font-semibold text-blue-700 rounded-xl bg-slate-50">
+                    Cargar 100 más
+                </button>
+            </div>
+        @endif
+        <div wire:loading role="status" class="px-4 py-2 text-sm text-slate-500">Cargando...</div>
     </div>
 </div>

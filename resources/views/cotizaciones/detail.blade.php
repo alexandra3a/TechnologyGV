@@ -6,15 +6,10 @@
         ];
     })->values()->all();
 
-    $productoOptions = $productos->map(function ($producto) {
-        return [
-            'value' => $producto->id,
-            'label' => $producto->id.' - '.$producto->numero_parte.' - '.$producto->producto,
-        ];
-    })->values()->all();
 @endphp
 
 <x-app-layout>
+    <script>window.COTIZACION_PROVEEDORES = @json($proveedoresCotizacion);</script>
     <div class="w-full p-4 lg:p-10">
         <div class="ergo-page-shell">
             <div class="ergo-page-content">
@@ -94,10 +89,9 @@
                                 <label for="productos_id_search" class="ergo-field-label">Producto</label>
                                 <div class="flex items-center gap-2">
                                     <div class="flex-1">
-                                        <livewire:components.searchable-select
+                                        <livewire:components.product-select
                                             label=""
                                             name="productos_id"
-                                            :options="$productoOptions"
                                             placeholder="Selecciona un producto para agregar"
                                             search-placeholder="Busca por parte o descripcion"
                                         />
@@ -183,7 +177,13 @@
                                     @foreach($cotizacionproductos as $cotprod)
                                         <tr class="ergo-border-top-width tr-ergo" id="cotizacionproducto{{ $cotprod->id }}">
                                             <td class="px-3 py-3 text-sm tracking-wider border-gray-200 rounded-l-lg border-b-1"><p class="text-center text-gray-900 whitespace-no-wrap">{{ $i }}</p></td>
-                                            <td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1"><p class="text-center text-gray-900 whitespace-no-wrap"><input type="text" class="w-full ergo-field-input ergo-disabled" id="descripcion{{ $cotprod->id }}" value="{{ $cotprod->descripcion_producto }}" onchange="actualizarCotizacionProducto({{ $cotprod->id }})"/></p></td>
+                                            <td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1"><p class="text-center text-gray-900 whitespace-no-wrap"><input type="text" class="w-full ergo-field-input ergo-disabled" id="descripcion{{ $cotprod->id }}" value="{{ $cotprod->descripcion_producto }}" onchange="actualizarCotizacionProducto({{ $cotprod->id }})"/></p>
+                                                <label class="ergo-field-label" for="proveedorcotizado{{ $cotprod->id }}">Proveedor cotizado</label>
+                                                <select id="proveedorcotizado{{ $cotprod->id }}" class="ergo-field-input" onchange="actualizarCotizacionProducto({{ $cotprod->id }})">
+                                                    <option value="">Sin proveedor registrado</option>
+                                                    @foreach($proveedoresCotizacion as $proveedor)<option value="{{ $proveedor->id }}" @selected($cotprod->proveedores_id == $proveedor->id)>{{ $proveedor->razon_social }}</option>@endforeach
+                                                </select>
+                                            </td>
                                             <td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1"><p class="text-center text-gray-900 whitespace-no-wrap"><input type="text" class="w-full ergo-field-input" id="stock{{ $cotprod->id }}" value="{{ $cotprod->stock }}" onchange="actualizarCotizacionProducto({{ $cotprod->id }})"/></p></td>
                                             <td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1"><p class="text-center text-gray-900 whitespace-no-wrap"><input type="number" step="0.00001" class="w-full ergo-field-input" id="cantidad{{ $cotprod->id }}" value="{{ $cotprod->cantidad }}" onchange="calcularPrecioCotizacionProducto({{ $cotprod->id }})"/></p></td>
                                             <td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1"><p class="text-center text-gray-900 whitespace-no-wrap"><input type="number" step="0.00001" class="w-full ergo-field-input" id="costo{{ $cotprod->id }}" value="{{ $cotprod->costo }}" onchange="calcularPrecioCotizacionProducto({{ $cotprod->id }})"/></p></td>

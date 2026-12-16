@@ -181,7 +181,7 @@
   </head>
   <body>
         <div id="logo">
-            <img src="{{ asset('image/header.png') }}" style="width: 100%;" />
+            <img src="{{ public_path('image/header.png') }}" style="width: 100%;" />
             {{--<table wdith="100%" >
                 <tbody>
                     <tr>
@@ -202,7 +202,7 @@
         </div>
 
         <div id="footer" style=" z-index: -1;">
-            <img src="image/linea_footer.png" />
+            <img src="{{ public_path('image/linea_footer.png') }}" />
         </div>
 
         <main> 
@@ -245,6 +245,10 @@
                     </tbody>
                 </table>
             </figure>
+            <p>MONEDA: {{ $ordencompra->Monedas->moneda ?? 'Sin moneda' }} ({{ $ordencompra->Monedas->simbolo ?? '' }})</p>
+            @if($ordencompra->numero_cuenta)<p>BANCO: {{ $ordencompra->banco }} · CUENTA: {{ $ordencompra->numero_cuenta }}</p>@endif
+            @if($ordencompra->cci)<p>CCI: {{ $ordencompra->cci }}</p>@endif
+            @if($ordencompra->comentario)<p>OBSERVACIONES: {{ $ordencompra->comentario }}</p>@endif
             <br>
             <figure class="table tablecot" style="width:100%; font-size:12px">
                 <table width="100%"  >
@@ -284,6 +288,8 @@
                                 </td>
                                 <td style="width: 55%">
                                     <span style="text-align:left;">{{ strtoupper($p->Productos->producto ?? "Producto no disponible") }}</span>
+                                    @php $venta = $p->Origen?->OrdenVenta ?? $p->OrdenVenta; @endphp
+                                    @if($venta)<br><span style="font-size:10px;">OV: {{ $venta->numero ?: $venta->id }} · OC cliente: {{ $venta->numero_orden_compra }}</span>@endif
                                     {{--@isset($p->Productos->descripcion)
                                         <br>
                                         <span style="font-size: 10px;">Caracteristicas: {{ $p->Productos->descripcion }}</span>

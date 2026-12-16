@@ -51,7 +51,21 @@ class OrdenCompraController extends Controller
         $proveedores = $this->suppliers();
         $monedas = Monedas::where('state', 1)->get();
         $pendientes = $this->pending($request);
-        return view('ordencompra.create', compact('proveedores', 'monedas', 'pendientes'));
+        $data = $request->validate(['productos' => ['sometimes', 'array', 'max:200'], 'productos.*' => ['integer', 'distinct', 'min:1']]);
+        $seleccionados = $this->purchases->pendingQuery()->whereIn('id', $data['productos'] ?? [])->get();
+        if ($seleccionados->count() !== count($data['productos'] ?? [])) {
+            return redirect()->route('productoscomprarproveedores')->with('warning', 'Algunos productos ya no están pendientes. Revisa la selección.');
+        }
+        $seleccionInicial = $seleccionados->map(fn ($line) => [
+            'id' => $line->id, 'name' => $line->Productos->producto, 'part' => $line->Productos->numero_parte,
+            'cantidad' => round($line->cantidad - ($line->cantidad_comprada ?? 0), 3),
+            'max' => round($line->cantidad - ($line->cantidad_comprada ?? 0), 3),
+            'costo' => $line->costo_cotizacion ?? 0,
+            'currency' => $line->OrdenVenta->Cotizaciones->Oportunidades->monedas_id ?? '',
+            'sale' => $line->OrdenVenta->numero ?: $line->orden_venta_id,
+            'customerOrder' => $line->OrdenVenta->numero_orden_compra,
+        ]);
+        return view('ordencompra.create', compact('proveedores', 'monedas', 'pendientes', 'seleccionInicial'));
     }
 
     public function pendingProducts(Request $request)
@@ -59,7 +73,7 @@ class OrdenCompraController extends Controller
         $pendientes = $this->pending($request);
         return response()->json(['state' => 1,
             'tabla' => view('ordencompra.pending-products', compact('pendientes'))->render(),
-            'paginacion' => $pendientes->links()->render()]);
+            'paginacion' => $pendientes->links('pagination::tailwind')->render()]);
     }
 
     public function selected(Request $request)
@@ -133,14 +147,8 @@ class OrdenCompraController extends Controller
     private function pending(Request $request)
     {
         $request->validate(['search' => ['nullable', 'string', 'max:200'], 'page' => ['nullable', 'integer', 'min:1']]);
-        $query = $this->purchases->pendingQuery();
         $term = trim((string) $request->input('search', ''));
-        if ($term !== '') {
-            $operator = $query->getConnection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
-            $query->where(fn ($q) => $q->whereHas('Productos', fn ($product) => $product
-                ->where('producto', $operator, '%'.$term.'%')->orWhere('numero_parte', $operator, '%'.$term.'%'))
-                ->when(ctype_digit($term), fn ($filter) => $filter->orWhere('orden_venta_id', (int) $term)));
-        }
+        $query = $this->purchases->pendingQuery($term);
         return $query->orderBy('id')->paginate(10)->withQueryString();
     }
 }

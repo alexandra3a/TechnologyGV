@@ -29,6 +29,47 @@
     var pendingVersion = 0;
     var pendingTimer;
     var saving = false;
+    var supplierRequest;
+    var supplierVersion = 0;
+    var supplierAccounts = [];
+
+    function displayBankAccount() {
+        var account = supplierAccounts.find(function (item) { return String(item.id) === String($('#purchase-bank-account').val()); });
+        $('#purchase-account').val(account ? account.numero_cuenta : '');
+        $('#purchase-bank').val(account ? account.banco : '');
+        $('#purchase-cci').val(account ? account.cci : '');
+    }
+
+    function loadSupplierData(clearContact) {
+        var supplier = $('#purchase-supplier').val() || $('#purchase-supplier-id').val();
+        var currency = $('#purchase-currency').val() || $('#purchase-currency-id').val();
+        var version = ++supplierVersion;
+        if (supplierRequest) supplierRequest.abort();
+        supplierAccounts = [];
+        $('#purchase-contact-options').empty();
+        if (clearContact) $('#purchase-contact').val('');
+        var $accounts = $('#purchase-bank-account');
+        $accounts.empty().append(new Option('Selecciona proveedor y moneda', '')).prop('required', false).prop('disabled', true);
+        if ($accounts.length) displayBankAccount();
+        if (!supplier) { $('#purchase-bank-status').text(''); return; }
+        $('#purchase-bank-status').text('Cargando cuentas bancarias...');
+        supplierRequest = $.ajax({ url: '/Proveedores/' + encodeURIComponent(supplier) + '/datos-compra', dataType: 'json', data: currency ? { moneda_id: currency } : {} })
+            .done(function (response) {
+                if (version !== supplierVersion) return;
+                (response.contactos || []).forEach(function (person) { $('#purchase-contact-options').append(new Option(person.nombre, person.nombre)); });
+                supplierAccounts = response.cuentas || [];
+                $accounts.empty().append(new Option('Selecciona una cuenta bancaria', ''));
+                supplierAccounts.forEach(function (account) {
+                    $accounts.append(new Option(account.banco + ' · ' + account.numero_cuenta, account.id));
+                });
+                $accounts.prop('disabled', !supplierAccounts.length).prop('required', !!supplierAccounts.length);
+                $('#purchase-bank-status').text(!currency ? 'Selecciona la moneda de compra.' : (supplierAccounts.length ? 'Cuentas del proveedor en la moneda elegida.' : 'El proveedor no tiene cuentas registradas en esta moneda. Puedes registrarlas en Proveedores.'));
+                if (supplierAccounts.length) $accounts.val(String(supplierAccounts[0].id));
+                if ($accounts.length) displayBankAccount();
+            }).fail(function (xhr, status) {
+                if (version === supplierVersion && status !== 'abort') $('#purchase-bank-status').text('No se pudieron cargar las cuentas. Vuelve a seleccionar el proveedor para reintentar.');
+            });
+    }
     function csrf() { return $('meta[name=csrf-token]').attr('content') || $('input[name=_token]').val(); }
     function escape(value) {
         return String(value == null ? '' : value).replace(/[&<>"']/g, function (char) {
@@ -73,7 +114,7 @@
         });
         $('#purchase-selected').html(Array.from(selected.values()).map(function (line) {
             return '<tr class="js-purchase-line tr-ergo" data-line-id="' + line.id + '">' +
-                '<td class="ergo-table-cell">' + escape(line.name) + '<p class="ergo-page-copy">' + escape(line.part) + '</p></td>' +
+                '<td class="ergo-table-cell">' + escape(line.name) + '<p class="ergo-page-copy">' + escape(line.part) + '</p><p class="ergo-page-copy">OV: ' + escape(line.sale) + ' · OC cliente: ' + escape(line.customerOrder) + '</p></td>' +
                 '<td class="ergo-table-cell"><input type="number" class="ergo-field-input js-purchase-quantity" required min="0.001" step="0.001" max="' + line.max + '" value="' + escape(line.cantidad) + '" aria-label="Cantidad de ' + escape(line.name) + '"></td>' +
                 '<td class="ergo-table-cell"><input type="number" class="ergo-field-input js-purchase-cost" required min="0.00001" step="0.00001" max="999999999" value="' + escape(line.costo) + '" aria-label="Costo unitario de ' + escape(line.name) + '"></td>' +
                 '<td class="ergo-table-cell js-purchase-subtotal"></td><td class="ergo-table-cell"><button type="button" class="ergo-icon-btn ergo-icon-btn-danger js-purchase-remove" title="Quitar producto"><i class="fi fi-rr-trash"></i></button></td></tr>';
@@ -104,14 +145,11 @@
         if (selected.has(id)) return;
         if (selected.size >= 200) { toastr.error('Agregue hasta 200 productos por orden.'); return; }
         var currency = $row.attr('data-currency');
-        if (!currency) { toastr.error('El producto no tiene una moneda vinculada. Revise su orden de venta.'); return; }
-        if (!$('#purchase-currency').val()) $('#purchase-currency').val(currency);
-        if (String($('#purchase-currency').val()) !== String(currency)) {
-            toastr.error('Los productos deben tener la misma moneda que la orden.'); return;
-        }
+        if (!$('#purchase-currency').val()) { $('#purchase-currency').val(currency); loadSupplierData(false); }
         selected.set(id, { id: id, name: $row.attr('data-product'), part: $row.attr('data-part'),
             cantidad: $row.attr('data-quantity'), max: Number($row.attr('data-quantity')),
-            costo: $row.attr('data-cost'), currency: currency });
+            costo: String($('#purchase-currency').val()) === String(currency) ? $row.attr('data-cost') : '',
+            currency: currency, sale: $row.attr('data-sale'), customerOrder: $row.attr('data-customer-order') });
         renderSelection();
     });
     $(document).on('click', '.js-purchase-remove', function () {
@@ -121,11 +159,16 @@
     $(document).on('input', '.js-purchase-quantity, .js-purchase-cost', refreshTotals);
     $(document).on('change', '#purchase-supplier', function () {
         $('#purchase-supplier-ruc').text('RUC: ' + ($(this).find(':selected').attr('data-ruc') || ''));
+        loadSupplierData(true);
     });
+    $(document).on('change', '#purchase-bank-account', displayBankAccount);
     $(document).on('change', '#purchase-currency', function () {
-        if (selected.size && Array.from(selected.values()).some(function (line) { return String(line.currency) !== String($('#purchase-currency').val()); })) {
-            $('#purchase-currency').val(Array.from(selected.values())[0].currency);
-            toastr.error('Quite los productos seleccionados antes de cambiar la moneda.');
+        loadSupplierData(false);
+        if (selected.size) {
+            $('#purchase-selected .js-purchase-cost').val('');
+            selected.forEach(function (line) { line.costo = ''; });
+            refreshTotals();
+            toastr.success('Ingresa los costos en la nueva moneda de compra.');
         }
     });
     $(document).on('input', '#purchase-pending-search', function () {
@@ -176,5 +219,18 @@
             .fail(function () { toastr.error('No se pudo actualizar la orden de venta.'); })
             .always(function () { $button.prop('disabled', false); });
     });
-    $(function () { if ($('#purchaseOrderForm').length) refreshTotals(); });
+    $(function () {
+        var initial = document.getElementById('purchase-initial-selection');
+        if (initial) {
+            var initialLines = JSON.parse(initial.textContent);
+            initialLines.forEach(function (line) { selected.set(Number(line.id), line); });
+            if (initialLines.length) {
+                var currency = initialLines[0].currency;
+                $('#purchase-currency').val(currency);
+                selected.forEach(function (line) { if (String(line.currency) !== String(currency)) line.costo = ''; });
+                renderSelection();
+            }
+        }
+        if ($('#purchaseOrderForm').length) { refreshTotals(); loadSupplierData(false); }
+    });
 })(typeof window === 'undefined' ? globalThis : window);

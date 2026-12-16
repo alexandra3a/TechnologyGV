@@ -8,11 +8,12 @@ use Illuminate\Validation\ValidationException;
 
 class PurchaseOrders
 {
-    public function pendingQuery()
+    public function pendingQuery(string $search = '')
     {
-        return OrdenVentaProductos::with(['Productos', 'OrdenVenta.Cotizaciones.Oportunidades.Monedas'])
+        $query = OrdenVentaProductos::with(['Productos', 'OrdenVenta.Cotizaciones.Oportunidades.Monedas',
+                'OrdenVenta.Cotizaciones.Oportunidades.Clientes', 'CotizacionProducto.Proveedor'])
             ->where('state', 1)->whereNull('orden_compra_id')
-            ->whereHas('OrdenVenta', fn ($q) => $q->where('state', 1))
+            ->whereHas('OrdenVenta', fn ($q) => $q->readyForPurchase())
             ->whereHas('Productos', fn ($q) => $q->where('state', 1))
             ->where('cantidad', '>', function ($q) {
                 $q->from('orden_compra_detalles as detalle')->selectRaw('COALESCE(SUM(detalle.cantidad), 0)')
@@ -21,6 +22,19 @@ class PurchaseOrders
                         ->whereColumn('orden_compra.id', 'detalle.orden_compra_id')->where('orden_compra.state', 1));
             })
             ->withSum(['ComprasDetalles as cantidad_comprada' => fn ($q) => $q->whereHas('OrdenCompra', fn ($order) => $order->where('state', 1))], 'cantidad');
+
+        $term = trim($search);
+        if ($term !== '') {
+            $operator = $query->getConnection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
+            $query->where(function ($filter) use ($term, $operator) {
+                $filter->whereHas('Productos', fn ($product) => $product->where('producto', $operator, '%'.$term.'%')
+                    ->orWhere('numero_parte', $operator, '%'.$term.'%'))
+                    ->orWhereHas('OrdenVenta', fn ($sale) => $sale->where('numero_orden_compra', $operator, '%'.$term.'%'))
+                    ->orWhereHas('CotizacionProducto.Proveedor', fn ($supplier) => $supplier->where('razon_social', $operator, '%'.$term.'%'));
+                if (ctype_digit($term)) $filter->orWhere('orden_venta_id', (int) $term);
+            });
+        }
+        return $query;
     }
 
     public function lines(OrdenCompra $order)
@@ -45,10 +59,6 @@ class PurchaseOrders
                 if ((float) $line['cantidad'] > round((float) $source->cantidad - (float) $bought, 3)) {
                     $this->invalid('lineas', 'La cantidad supera el saldo pendiente del producto '.$source->productos_id.'.');
                 }
-                $currency = $source->OrdenVenta?->Cotizaciones?->Oportunidades?->monedas_id;
-                if (!$currency || (int) $currency !== (int) $data['moneda_id']) {
-                    $this->invalid('moneda_id', 'Seleccione productos de la misma moneda que la orden. No se realizan conversiones automáticas.');
-                }
             }
             $supplier = Proveedores::where('state', 1)->where('tipos_empresas_id', 1)->findOrFail($data['proveedores_id']);
             $order = new OrdenCompra;
@@ -58,12 +68,15 @@ class PurchaseOrders
             $order->moneda_id = $data['moneda_id'];
             $order->ejecutivo = $data['ejecutivo'] ?? '';
             $order->numero_cuenta = $data['numero_cuenta'] ?? '';
+            $this->bankAccount($order, $data);
             $order->comentario = $data['comentario'] ?? '';
             $order->estados_id = Estados::where('state', 1)->where('id', 1)->value('id')
                 ?? Estados::where('state', 1)->orderBy('id')->value('id');
             if (!$order->estados_id) $this->invalid('estados_id', 'Configure un estado activo para registrar la orden.');
             $order->state = 1;
             $order->created_by = $userId;
+            $order->save();
+            $order->numero = str_pad($order->id, 6, '0', STR_PAD_LEFT);
             $order->save();
             foreach ($data['lineas'] as $line) {
                 $detail = new OrdenCompraDetalle;
@@ -120,9 +133,10 @@ class PurchaseOrders
                 $detail->save();
             }
             $before = $order->estados_id;
-            foreach (['ejecutivo', 'numero_cuenta', 'comentario', 'estados_id'] as $field) {
+            foreach (['ejecutivo', 'numero_cuenta', 'banco', 'cci', 'comentario', 'estados_id'] as $field) {
                 if (array_key_exists($field, $data)) $order->$field = $data[$field] ?? '';
             }
+            if (array_key_exists('cuenta_bancaria_id', $data)) $this->bankAccount($order, $data);
             $order->updated_by = $userId;
             $this->totals($order);
             $description = 'Datos, cantidades y costos actualizados.';
@@ -155,6 +169,26 @@ class PurchaseOrders
         $detail->importe_total = round($detail->importe_subtotal + $detail->importe_igv, 2);
         if (!is_finite($detail->importe_total) || $detail->importe_total > 999999999999.99) {
             $this->invalid('lineas', 'El importe de un producto supera el máximo permitido. Revise la cantidad y el costo.');
+        }
+    }
+
+    private function bankAccount(OrdenCompra $order, array $data): void
+    {
+        $query = \App\Models\ProveedorCuenta::where('proveedores_id', $order->proveedores_id)
+            ->where('moneda_id', $order->moneda_id)->where('state', true);
+        if (!empty($data['cuenta_bancaria_id'])) {
+            $account = $query->lockForUpdate()->find($data['cuenta_bancaria_id']);
+            if (!$account) $this->invalid('cuenta_bancaria_id', 'La cuenta debe pertenecer al proveedor y a la moneda de esta compra.');
+            $order->cuenta_bancaria_id = $account->id;
+            $order->banco = $account->banco;
+            $order->numero_cuenta = $account->numero_cuenta;
+            $order->cci = $account->cci;
+        } elseif ($query->exists()) {
+            $this->invalid('cuenta_bancaria_id', 'Seleccione una cuenta bancaria del proveedor en la moneda de compra.');
+        } else {
+            $order->cuenta_bancaria_id = null;
+            $order->banco = $data['banco'] ?? null;
+            $order->cci = $data['cci'] ?? null;
         }
     }
 

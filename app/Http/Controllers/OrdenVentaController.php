@@ -84,61 +84,70 @@ class OrdenVentaController extends Controller
         //return response()->json(['message'=>$message, 'error'=>$error, 'oportunidad'=>$oportunidad,'state'=>$state]);
     }
 
-	public function store(Request $request){
-        $message='La orden de venta fue creada con éxito!!';
-        $error='Error al crear Orden venta...';
-        $cotizacion_id = $request->cotizaciones_id;
-        $orden_venta = null;
-        if ($archivo = $request->file('archivo_orden_compra')) {
-            
-            $new_orden_venta = OrdenVenta::where('cotizaciones_id',$cotizacion_id)->first();
-            if(empty($new_orden_venta)==true){
-                $new_orden_venta = new OrdenVenta;
-            }
-                $new_orden_venta->cotizaciones_id=$cotizacion_id;
-                $new_orden_venta->numero_orden_compra = $request->numero_orden_compra;
-                $new_orden_venta->direccion_entrega = $request->direccion_entrega;
-                $new_orden_venta->estados_id=1;
-                $new_orden_venta->save();
-
-                $destinationPath = 'ordenescompras/'.$new_orden_venta->id.'/';
-                $extension = $archivo->getClientOriginalExtension();
-                $tituloarchivo = "orden_compra_nro_".$request->numero_orden_compra;
-                $profileArchivo = $tituloarchivo.'_'.uniqid().'.'. $archivo->getClientOriginalExtension(); //$titulovoucher.'.'.$extension; //$request->persona_id.'_'.uniqid().'_'.$archivo->getClientOriginalName() //. "." . $archivo->getClientOriginalExtension();
-                $archivo->move('public/'.$destinationPath, $profileArchivo);
-                $ruta = $destinationPath.''.$profileArchivo;
-
-                $orden_venta = OrdenVenta::find($new_orden_venta->id);
-                $orden_venta->archivo_orden_compra = "$ruta";
-                $orden_venta->state = 1;
-                $orden_venta->created_by = Auth::user()->id;
-                $orden_venta->save();
-
-                $cotizacion_productos = CotizacionesProductos::where('cotizaciones_id',$cotizacion_id)->get();
-                foreach($cotizacion_productos as $cp){
-                    $orden_productos = OrdenVentaProductos::where('orden_venta_id',$orden_venta->id)->where('productos_id',$cp->productos_id)->first();
-                    if(empty($orden_productos)==true){
-                        $orden_productos = new OrdenVentaProductos;
-                    }
-                    $orden_productos->orden_venta_id = $orden_venta->id;
-                    $orden_productos->productos_id = $cp->productos_id;
-                    $orden_productos->costo_cotizacion = $cp->costo;
-                    $orden_productos->cantidad = $cp->cantidad;
-                    $orden_productos->state = 1;
-                    $orden_productos->created_by = Auth::user()->id;
-                    $orden_productos->save();
+	public function store(Request $request)
+    {
+        $data = $request->validate([
+            'cotizaciones_id' => ['required', 'integer', 'exists:cotizaciones,id'],
+            'numero_orden_compra' => ['required', 'string', 'max:100'],
+            'direccion_entrega' => ['required', 'string', 'max:500'],
+            'archivo_orden_compra' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+        ]);
+        $savedFile = null;
+        try {
+            $order = \Illuminate\Support\Facades\DB::transaction(function () use ($data, $request, &$savedFile) {
+                $quotation = Cotizaciones::where('state', 1)->lockForUpdate()->findOrFail($data['cotizaciones_id']);
+                if (OrdenVenta::where('cotizaciones_id', $quotation->id)->exists()) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'cotizaciones_id' => 'Esta cotización ya tiene una orden de venta. Abra la orden existente.',
+                    ]);
                 }
-
-                $cotizacion = Cotizaciones::find($cotizacion_id);
-                $cotizacion->estados_id = 5;
-                $cotizacion->save();
-
-            
-
-            $state=1;
+                $lines = $quotation->ProductosActivos()->lockForUpdate()->get();
+                if ($lines->isEmpty() || $lines->contains(fn ($line) => !$line->productos_id || $line->cantidad <= 0)) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'cotizaciones_id' => 'La cotización debe tener productos activos con cantidades mayores a cero.',
+                    ]);
+                }
+                $approved = Estados::where('state', 1)->whereRaw("LOWER(TRIM(estado)) = 'aprobado'")->firstOrFail();
+                $order = new OrdenVenta;
+                $order->cotizaciones_id = $quotation->id;
+                $order->numero_orden_compra = trim($data['numero_orden_compra']);
+                $order->direccion_entrega = $data['direccion_entrega'];
+                $order->estados_id = $approved->id;
+                $order->state = 1;
+                $order->created_by = $request->user()->id;
+                $order->save();
+                $directory = 'ordenescompras/'.$order->id;
+                $file = $request->file('archivo_orden_compra');
+                $filename = \Illuminate\Support\Str::uuid().'.'.$file->extension();
+                $file->move(public_path($directory), $filename);
+                $savedFile = public_path($directory.'/'.$filename);
+                $order->archivo_orden_compra = $directory.'/'.$filename;
+                $order->numero = str_pad($order->id, 6, '0', STR_PAD_LEFT);
+                $order->save();
+                foreach ($lines as $line) {
+                    $source = new OrdenVentaProductos;
+                    $source->orden_venta_id = $order->id;
+                    $source->cotizacion_producto_id = $line->id;
+                    $source->productos_id = $line->productos_id;
+                    $source->costo_cotizacion = $line->costo;
+                    $source->cantidad = $line->cantidad;
+                    $source->state = 1;
+                    $source->created_by = $request->user()->id;
+                    $source->save();
+                }
+                $quotation->estados_id = $approved->id;
+                $quotation->save();
+                $quotation->Oportunidades()->update(['estados_id' => $approved->id]);
+                return $order;
+            });
+        } catch (\Throwable $exception) {
+            if ($savedFile) \Illuminate\Support\Facades\File::delete($savedFile);
+            throw $exception;
         }
-        return response()->json(['message'=>$message, 'error'=>$error, 'orden_venta'=>$orden_venta, 'state'=>$state]);
-	}
+        return response()->json(['state' => 1, 'error' => '', 'orden_venta' => $order,
+            'estado_aprobado_id' => $order->estados_id,
+            'message' => 'Orden de venta registrada. Los productos ya están pendientes de compra.']);
+    }
 
     public function search(Request $request){
         return $this->index($request);
@@ -183,7 +192,7 @@ class OrdenVentaController extends Controller
     }
     
     public function listProductosComprar(){
-        return redirect()->route('ordencompra.create');
+        return view('ordencompra.pending');
     }
 
     public function preview($id, Request $request){

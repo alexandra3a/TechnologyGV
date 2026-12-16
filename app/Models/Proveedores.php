@@ -23,4 +23,7 @@ class Proveedores extends Model
         'updated_by'
 
     ];
+
+    public function Cuentas() { return $this->hasMany(ProveedorCuenta::class, 'proveedores_id')->where('state', true)->orderBy('id'); }
+    public function Contactos() { return $this->hasMany(Personas::class, 'empresas_id')->where('state', 1)->orderBy('nombres'); }
 }

@@ -17,6 +17,8 @@ class OrdersTest extends TestCase
         DB::purge('sqlite');
         Schema::create('empresas', function (Blueprint $t) {
             $t->id(); $t->string('razon_social'); $t->string('ruc_dni'); $t->integer('tipos_empresas_id'); $t->integer('state')->default(1);
+            foreach (['direccion', 'correo', 'celular', 'telefono'] as $field) $t->string($field)->nullable();
+            $t->integer('created_by')->nullable(); $t->integer('updated_by')->nullable(); $t->timestamps();
         });
         Schema::create('monedas', function (Blueprint $t) {
             $t->id(); $t->string('moneda'); $t->string('simbolo'); $t->integer('state')->default(1);
@@ -28,18 +30,25 @@ class OrdersTest extends TestCase
             $t->id(); $t->string('producto'); $t->string('numero_parte')->nullable(); $t->integer('state')->default(1);
         });
         Schema::create('oportunidades', function (Blueprint $t) {
-            $t->id(); $t->integer('monedas_id'); $t->integer('clientes_id'); $t->string('descripcion')->nullable();
+            $t->id(); $t->integer('monedas_id'); $t->integer('clientes_id'); $t->string('descripcion')->nullable(); $t->integer('estados_id')->default(5); $t->timestamps();
         });
-        Schema::create('cotizaciones', function (Blueprint $t) { $t->id(); $t->integer('oportunidades_id'); });
+        Schema::create('cotizaciones', function (Blueprint $t) { $t->id(); $t->integer('oportunidades_id'); $t->integer('estados_id')->default(5); $t->integer('state')->default(1); $t->timestamps(); });
+        Schema::create('cotizaciones_productos', function (Blueprint $t) {
+            $t->id(); $t->integer('cotizaciones_id'); $t->integer('productos_id')->nullable(); $t->integer('proveedores_id')->nullable();
+            $t->string('descripcion_producto')->nullable(); $t->string('stock')->nullable(); $t->decimal('cantidad')->default(1);
+            foreach (['costo', 'margen_ganancia', 'precio', 'importe_subtotal'] as $field) $t->decimal($field)->default(0);
+            $t->integer('state')->default(1); $t->timestamps();
+        });
         Schema::create('orden_venta', function (Blueprint $t) {
             $t->id(); $t->integer('cotizaciones_id'); $t->string('numero_orden_compra')->nullable();
-            $t->string('direccion_entrega')->nullable(); $t->integer('estados_id')->default(1); $t->integer('state')->default(1); $t->timestamps();
+            $t->string('direccion_entrega')->nullable(); $t->string('numero')->nullable(); $t->string('archivo_orden_compra')->nullable();
+            $t->integer('created_by')->nullable(); $t->integer('estados_id')->default(1); $t->integer('state')->default(1); $t->timestamps();
         });
         Schema::create('orden_venta_productos', function (Blueprint $t) {
             $t->id(); $t->integer('orden_venta_id'); $t->integer('productos_id'); $t->integer('orden_compra_id')->nullable();
             $t->integer('cantidad'); $t->decimal('costo_cotizacion')->default(10); $t->decimal('costo_compra')->nullable();
             foreach (['importe_subtotal', 'importe_igv', 'importe_total'] as $field) $t->decimal($field)->nullable();
-            $t->integer('state')->default(1); $t->integer('updated_by')->nullable(); $t->timestamps();
+            $t->integer('state')->default(1); $t->integer('created_by')->nullable(); $t->integer('updated_by')->nullable(); $t->timestamps();
         });
         Schema::create('orden_compra', function (Blueprint $t) {
             $t->id(); $t->string('numero')->nullable(); $t->string('proveedor'); $t->string('ruc');
@@ -48,22 +57,28 @@ class OrdersTest extends TestCase
             $t->integer('estados_id')->default(1); $t->integer('state')->default(1); $t->integer('created_by')->nullable(); $t->integer('updated_by')->nullable(); $t->timestamps();
         });
         Schema::create('users', function (Blueprint $t) { $t->id(); $t->string('name'); $t->string('email'); });
+        Schema::create('personas', function (Blueprint $t) {
+            $t->id(); $t->integer('empresas_id'); $t->string('nombres'); $t->string('apellidos')->nullable(); $t->integer('state')->default(1);
+        });
         DB::table('empresas')->insert([
             ['id' => 1, 'razon_social' => 'Proveedor Uno', 'ruc_dni' => '20100000001', 'tipos_empresas_id' => 1],
             ['id' => 2, 'razon_social' => 'Proveedor Dos', 'ruc_dni' => '20100000002', 'tipos_empresas_id' => 1],
             ['id' => 3, 'razon_social' => 'Cliente', 'ruc_dni' => '20100000003', 'tipos_empresas_id' => 2],
         ]);
         DB::table('monedas')->insert([['id' => 1, 'moneda' => 'Soles', 'simbolo' => 'S/'], ['id' => 2, 'moneda' => 'Dólares', 'simbolo' => '$']]);
-        DB::table('estados')->insert([['id' => 1, 'estado' => 'Registrado'], ['id' => 2, 'estado' => 'En proceso']]);
+        DB::table('estados')->insert([['id' => 1, 'estado' => 'Registrado'], ['id' => 2, 'estado' => 'En proceso'], ['id' => 5, 'estado' => 'Aprobado']]);
         DB::table('productos')->insert(['id' => 1, 'producto' => 'Monitor', 'numero_parte' => 'MON-01']);
         DB::table('oportunidades')->insert(['id' => 10, 'monedas_id' => 1, 'clientes_id' => 3, 'descripcion' => 'Equipos de oficina']);
         DB::table('cotizaciones')->insert(['id' => 20, 'oportunidades_id' => 10]);
-        DB::table('orden_venta')->insert(['id' => 1, 'cotizaciones_id' => 20, 'numero_orden_compra' => 'VEN-001', 'created_at' => '2026-12-11 10:00:00']);
+        DB::table('cotizaciones_productos')->insert(['id' => 1, 'cotizaciones_id' => 20, 'productos_id' => 1, 'proveedores_id' => 1, 'cantidad' => 10, 'costo' => 10]);
+        DB::table('orden_venta')->insert(['id' => 1, 'cotizaciones_id' => 20, 'numero_orden_compra' => 'VEN-001', 'archivo_orden_compra' => 'ordenescompras/1/cliente.pdf', 'created_at' => '2026-12-11 10:00:00']);
         DB::table('orden_venta_productos')->insert(['id' => 1, 'orden_venta_id' => 1, 'productos_id' => 1, 'cantidad' => 10]);
         // An order created before this feature must survive the additive migration unchanged.
         DB::table('orden_compra')->insert(['id' => 9, 'proveedor' => 'Proveedor histórico', 'ruc' => '20100000001', 'numero_cuenta' => '', 'moneda_id' => 1, 'monto_total' => 23.6, 'created_at' => '2024-01-01']);
         DB::table('orden_venta_productos')->insert(['id' => 99, 'orden_venta_id' => 1, 'productos_id' => 1, 'cantidad' => 2, 'orden_compra_id' => 9, 'costo_compra' => 10, 'importe_subtotal' => 20, 'importe_igv' => 3.6, 'importe_total' => 23.6]);
         (require database_path('migrations/2026_12_11_000001_complete_purchase_orders.php'))->up();
+        (require database_path('migrations/2026_12_16_000001_link_purchase_demand_to_quotation_lines.php'))->up();
+        (require database_path('migrations/2026_12_16_000002_supplier_bank_accounts.php'))->up();
         DB::table('users')->insert(['id' => 1, 'name' => 'Compras', 'email' => 'compras@example.test']);
         $user = User::find(1);
         $user->setRelation('TipoUsuario', new TipoUsuario(['tipo' => 'Administradora']));
@@ -74,6 +89,154 @@ class OrdersTest extends TestCase
     {
         return ['proveedores_id' => $supplier, 'moneda_id' => 1, 'ejecutivo' => 'Contacto',
             'lineas' => [['id' => 1, 'cantidad' => $quantity, 'costo' => $cost]]];
+    }
+
+    private function supplierPayload(): array
+    {
+        return ['razon_social' => 'Proveedor bancarizado', 'ruc_dni' => '20100000009', 'cuentas' => [
+            ['moneda_id' => 1, 'banco' => 'Banco Soles', 'numero_cuenta' => '001-123456', 'cci' => '00123456789012345678'],
+            ['moneda_id' => 2, 'banco' => 'Banco Dolares', 'numero_cuenta' => '002-654321', 'cci' => '00223456789012345678'],
+        ]];
+    }
+
+    public function test_supplier_registration_saves_multiple_accounts_and_filters_by_purchase_currency(): void
+    {
+        $id = $this->postJson('/storeProveedor', $this->supplierPayload())->assertOk()->json('proveedor.id');
+        $this->assertDatabaseHas('proveedores_cuentas', ['proveedores_id' => $id, 'moneda_id' => 1, 'numero_cuenta' => '001-123456']);
+        DB::table('personas')->insert(['empresas_id' => $id, 'nombres' => 'Ana', 'apellidos' => 'Perez']);
+        DB::table('personas')->insert(['empresas_id' => 2, 'nombres' => 'Contacto ajeno', 'apellidos' => 'Otro']);
+        $this->getJson('/Proveedores/'.$id.'/datos-compra?moneda_id=1')->assertOk()
+            ->assertJsonCount(1, 'cuentas')->assertJsonPath('cuentas.0.banco', 'Banco Soles')
+            ->assertJsonPath('cuentas.0.cci', '00123456789012345678')
+            ->assertJsonCount(1, 'contactos')->assertJsonPath('contactos.0.nombre', 'Ana Perez');
+        $this->getJson('/Proveedores/'.$id.'/datos-compra?moneda_id=2')->assertOk()->assertJsonPath('cuentas.0.banco', 'Banco Dolares');
+        $this->getJson('/Proveedores/3/datos-compra?moneda_id=1')->assertNotFound();
+    }
+
+    public function test_supplier_accounts_are_validated_and_cannot_be_taken_from_another_supplier(): void
+    {
+        $this->postJson('/storeProveedor', ['razon_social' => 'Sin cuentas', 'ruc_dni' => '20100000009'])
+            ->assertUnprocessable()->assertJsonValidationErrors('cuentas');
+        $invalid = $this->supplierPayload(); $invalid['cuentas'][0]['cci'] = '123';
+        $this->postJson('/storeProveedor', $invalid)->assertUnprocessable()->assertJsonValidationErrors('cuentas.0.cci');
+        $id = $this->postJson('/storeProveedor', $this->supplierPayload())->assertOk()->json('proveedor.id');
+        $account = \App\Models\ProveedorCuenta::where('proveedores_id', $id)->firstOrFail();
+        $data = $this->supplierPayload(); $data['id'] = 1; $data['cuentas'][0]['id'] = $account->id;
+        $this->postJson('/updateProveedor', $data)->assertUnprocessable()->assertJsonValidationErrors('cuentas');
+        $this->assertDatabaseHas('empresas', ['id' => 1, 'razon_social' => 'Proveedor Uno']);
+    }
+
+    public function test_purchase_snapshots_selected_bank_details_and_accepts_a_typed_contact(): void
+    {
+        $supplier = $this->postJson('/storeProveedor', $this->supplierPayload())->assertOk()->json('proveedor');
+        $account = $supplier['cuentas'][0];
+        $data = array_replace($this->payload(2, 10, $supplier['id']), [
+            'cuenta_bancaria_id' => $account['id'], 'numero_cuenta' => 'forged', 'banco' => 'forged',
+            'cci' => '99999999999999999999', 'ejecutivo' => 'Contacto digitado libremente',
+        ]);
+        $id = $this->postJson('/storeOrdenCompra', $data)->assertCreated()->json('id');
+        $this->assertDatabaseHas('orden_compra', ['id' => $id, 'banco' => 'Banco Soles', 'numero_cuenta' => '001-123456',
+            'cci' => '00123456789012345678', 'ejecutivo' => 'Contacto digitado libremente']);
+        $update = $this->supplierPayload(); $update['id'] = $supplier['id'];
+        $update['cuentas'][0]['id'] = $account['id']; $update['cuentas'][0]['numero_cuenta'] = 'CAMBIADA';
+        $this->postJson('/updateProveedor', $update)->assertOk();
+        $this->assertDatabaseHas('orden_compra', ['id' => $id, 'numero_cuenta' => '001-123456']);
+        $this->get('/detalleOrdenCompra/'.$id)->assertOk()->assertSee('001-123456')->assertSee('Banco Soles');
+        $this->get('/vistaPreviaOrdenCompra/'.$id)->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    }
+
+    public function test_purchase_rejects_accounts_from_another_supplier_or_currency(): void
+    {
+        $supplier = $this->postJson('/storeProveedor', $this->supplierPayload())->assertOk()->json('proveedor');
+        $data = $this->payload(2, 10, $supplier['id']);
+        $this->postJson('/storeOrdenCompra', $data)->assertUnprocessable()->assertJsonValidationErrors('cuenta_bancaria_id');
+        $data['cuenta_bancaria_id'] = $supplier['cuentas'][1]['id'];
+        $this->postJson('/storeOrdenCompra', $data)->assertUnprocessable()->assertJsonValidationErrors('cuenta_bancaria_id');
+        $data['cuenta_bancaria_id'] = $supplier['cuentas'][0]['id']; $data['proveedores_id'] = 2;
+        $this->postJson('/storeOrdenCompra', $data)->assertUnprocessable()->assertJsonValidationErrors('cuenta_bancaria_id');
+        $this->assertDatabaseCount('orden_compra', 1);
+    }
+
+    public static function ineligibleSales(): array
+    {
+        return [
+            'quotation not approved' => ['cotizaciones', ['estados_id' => 1]],
+            'inactive quotation' => ['cotizaciones', ['state' => 0]],
+            'missing customer PO number' => ['orden_venta', ['numero_orden_compra' => null]],
+            'blank customer PO number' => ['orden_venta', ['numero_orden_compra' => '   ']],
+            'missing customer PO file' => ['orden_venta', ['archivo_orden_compra' => null]],
+            'inactive sale' => ['orden_venta', ['state' => 0]],
+        ];
+    }
+
+    /** @dataProvider ineligibleSales */
+    public function test_only_approved_quotations_with_customer_po_are_purchasable(string $table, array $changes): void
+    {
+        DB::table($table)->where('id', $table === 'cotizaciones' ? 20 : 1)->update($changes);
+        $this->assertSame(0, app(PurchaseOrders::class)->pendingQuery()->count());
+        $this->postJson('/storeOrdenCompra', $this->payload())->assertUnprocessable()->assertJsonValidationErrors('lineas');
+        $this->assertDatabaseCount('orden_compra', 1);
+    }
+
+    public function test_purchase_currency_is_independent_of_sales_currency_and_costs_are_explicit(): void
+    {
+        $data = array_replace($this->payload(2, 3), ['moneda_id' => 2]);
+        $id = $this->postJson('/storeOrdenCompra', $data)->assertCreated()->json('id');
+        $this->assertDatabaseHas('orden_compra', ['id' => $id, 'moneda_id' => 2, 'monto_subtotal' => 6, 'monto_total' => 7.08]);
+        $this->assertDatabaseHas('oportunidades', ['id' => 10, 'monedas_id' => 1]);
+    }
+
+    public function test_pending_products_show_customer_po_and_quoted_supplier_and_preserve_selection(): void
+    {
+        $this->getJson('/OrdenCompra/pendientes?search=VEN-001')->assertOk()->assertJsonPath('state', 1);
+        $this->assertSame(1, app(PurchaseOrders::class)->pendingQuery('Proveedor Uno')->count());
+        $this->get('/OrdenCompra/nueva?productos[]=1')->assertOk()->assertSee('purchase-initial-selection', false)->assertSee('VEN-001')
+            ->assertDontSee('id="purchase-pending-table"', false)->assertDontSee('id="purchase-pending-search"', false)
+            ->assertSee('href="'.route('productoscomprarproveedores').'">Volver al listado', false);
+
+        $paginationView = \Illuminate\Pagination\Paginator::$defaultView;
+        $simplePaginationView = \Illuminate\Pagination\Paginator::$defaultSimpleView;
+        try {
+            \Livewire\Livewire::test(\App\Http\Livewire\Compras\Pendientes::class)
+                ->assertSee('VEN-001')->assertSee('Proveedor Uno')
+                ->set('seleccionados', ['1'])->set('search', 'sin coincidencias')
+                ->assertSet('seleccionados', ['1'])->assertSee('No hay productos pendientes')
+                ->call('comprar')->assertRedirect(route('ordencompra.create', ['productos' => ['1']]));
+        } finally {
+            \Illuminate\Pagination\Paginator::defaultView($paginationView);
+            \Illuminate\Pagination\Paginator::defaultSimpleView($simplePaginationView);
+        }
+        DB::table('cotizaciones')->where('id', 20)->update(['estados_id' => 1]);
+        $this->get('/OrdenCompra/nueva?productos[]=1')->assertRedirect(route('productoscomprarproveedores'));
+    }
+
+    public function test_customer_po_creates_one_demand_per_active_quotation_line_and_approves_the_sale(): void
+    {
+        DB::table('cotizaciones')->insert(['id' => 21, 'oportunidades_id' => 10, 'estados_id' => 1]);
+        foreach ([2 => 2, 3 => 3] as $id => $quantity) {
+            DB::table('cotizaciones_productos')->insert(['id' => $id, 'cotizaciones_id' => 21, 'productos_id' => 1, 'cantidad' => $quantity, 'costo' => 4, 'proveedores_id' => 2]);
+        }
+        DB::table('cotizaciones_productos')->insert(['id' => 4, 'cotizaciones_id' => 21, 'productos_id' => 1, 'cantidad' => 9, 'state' => 0]);
+        $data = ['cotizaciones_id' => 21, 'numero_orden_compra' => 'CLIENTE-2026', 'direccion_entrega' => 'Lima',
+            'archivo_orden_compra' => \Illuminate\Http\UploadedFile::fake()->create('cliente.pdf', 10, 'application/pdf')];
+        $this->postJson('/storeOrdenVenta', array_diff_key($data, ['archivo_orden_compra' => true]))
+            ->assertUnprocessable()->assertJsonValidationErrors('archivo_orden_compra');
+        $response = $this->postJson('/storeOrdenVenta', $data)->assertOk()->assertJsonPath('state', 1);
+        $saleId = $response->json('orden_venta.id');
+        $path = public_path($response->json('orden_venta.archivo_orden_compra'));
+        try {
+            $this->assertFileExists($path);
+            $this->assertDatabaseHas('cotizaciones', ['id' => 21, 'estados_id' => 5]);
+            $lines = OrdenVentaProductos::where('orden_venta_id', $saleId)->orderBy('id')->get();
+            $this->assertSame([2, 3], $lines->pluck('cotizacion_producto_id')->all());
+            $this->assertEquals([2, 3], $lines->pluck('cantidad')->all());
+            $this->assertSame(2, app(PurchaseOrders::class)->pendingQuery('CLIENTE-2026')->count());
+            $data['archivo_orden_compra'] = \Illuminate\Http\UploadedFile::fake()->create('cliente.pdf', 10, 'application/pdf');
+            $this->postJson('/storeOrdenVenta', $data)->assertUnprocessable()->assertJsonValidationErrors('cotizaciones_id');
+            $this->assertSame(2, OrdenVentaProductos::where('orden_venta_id', $saleId)->count());
+        } finally {
+            \Illuminate\Support\Facades\File::delete($path);
+        }
     }
 
     public function test_creates_partial_purchases_for_different_suppliers_and_preserves_demand(): void
@@ -152,7 +315,7 @@ class OrdersTest extends TestCase
             'duplicate source' => [['lineas' => [['id' => 1, 'cantidad' => 1, 'costo' => 1], ['id' => 1, 'cantidad' => 1, 'costo' => 1]]], 'lineas.0.id'],
             'client as supplier' => [['proveedores_id' => 3], 'proveedores_id'],
             'unknown supplier' => [['proveedores_id' => 999], 'proveedores_id'],
-            'wrong currency' => [['moneda_id' => 2], 'moneda_id'],
+            'unknown currency' => [['moneda_id' => 999], 'moneda_id'],
             'too much quantity' => [['lineas' => [['id' => 1, 'cantidad' => 11, 'costo' => 1]]], 'lineas'],
             'legacy allocated source' => [['lineas' => [['id' => 99, 'cantidad' => 1, 'costo' => 1]]], 'lineas'],
             'unknown source' => [['lineas' => [['id' => 999, 'cantidad' => 1, 'costo' => 1]]], 'lineas'],
@@ -236,6 +399,12 @@ class OrdersTest extends TestCase
     {
         if (getenv('ORDERS_BROWSER_FIXTURES')) {
             DB::table('orden_venta_productos')->insert(['id' => 2, 'orden_venta_id' => 1, 'productos_id' => 1, 'cantidad' => 5]);
+            DB::table('proveedores_cuentas')->insert([
+                ['id' => 501, 'proveedores_id' => 1, 'moneda_id' => 1, 'banco' => 'Banco Soles', 'numero_cuenta' => '001-123456', 'cci' => '00123456789012345678'],
+                ['id' => 502, 'proveedores_id' => 1, 'moneda_id' => 2, 'banco' => 'Banco Dolares', 'numero_cuenta' => '002-654321', 'cci' => '00223456789012345678'],
+                ['id' => 503, 'proveedores_id' => 1, 'moneda_id' => 1, 'banco' => 'Segundo Banco Soles', 'numero_cuenta' => '003-111111', 'cci' => '00323456789012345678'],
+            ]);
+            DB::table('personas')->insert(['empresas_id' => 1, 'nombres' => 'Ana', 'apellidos' => 'Perez']);
         }
         $create = $this->get('/OrdenCompra/nueva')->assertOk()->assertSee('purchaseOrderForm', false)->assertSee('Monitor');
         if (getenv('ORDERS_BROWSER_FIXTURES')) {
@@ -243,36 +412,35 @@ class OrdersTest extends TestCase
             if (!is_dir($folder)) mkdir($folder, 0777, true);
             file_put_contents($folder.'/create.html', $create->getContent());
             file_put_contents($folder.'/pending.json', $this->getJson('/OrdenCompra/pendientes')->getContent());
+            file_put_contents($folder.'/selected-create.html', $this->get('/OrdenCompra/nueva?productos[]=1')->assertOk()->getContent());
+            file_put_contents($folder.'/pending-list.html', $this->get('/ProductosComprarProveedores')->assertOk()->getContent());
+            file_put_contents($folder.'/suppliers.html', $this->get('/Proveedores')->assertOk()->getContent());
+            file_put_contents($folder.'/currencies.json', DB::table('monedas')->get(['id', 'moneda'])->toJson());
+            foreach ([1, 2] as $currency) {
+                file_put_contents($folder.'/supplier-data-'.$currency.'.json', $this->getJson('/Proveedores/1/datos-compra?moneda_id='.$currency)->assertOk()->getContent());
+            }
         }
-        $id = $this->postJson('/storeOrdenCompra', $this->payload())->assertCreated()->json('id');
-        $this->get('/detalleOrdenCompra/'.$id)->assertOk()->assertSee('Proveedor Uno')->assertSee('Historial de seguimiento');
+        $orderData = $this->payload();
+        if (getenv('ORDERS_BROWSER_FIXTURES')) $orderData['cuenta_bancaria_id'] = 501;
+        $id = $this->postJson('/storeOrdenCompra', $orderData)->assertCreated()->json('id');
+        $this->get('/detalleOrdenCompra/'.$id)->assertOk()->assertSee('Proveedor Uno')->assertSee('Historial de seguimiento')
+            ->assertSee('href="'.route('productoscomprarproveedores').'">Volver al listado', false);
         $pdf = $this->get('/vistaPreviaOrdenCompra/'.$id)->assertOk();
         $this->assertSame('application/pdf', $pdf->headers->get('Content-Type'));
         $this->assertStringStartsWith('%PDF-', $pdf->getContent());
         $this->get('/detalleOrdenCompra/9')->assertOk()->assertSee('Proveedor histórico');
-        $this->get('/ProductosComprarProveedores')->assertRedirect(route('ordencompra.create'));
+        $this->get('/ProductosComprarProveedores')->assertOk()->assertSee('Productos por comprar')->assertSee('VEN-001')->assertSee('Proveedor Uno');
     }
 
     public function test_sale_detail_uses_standardized_layout_and_preserves_order_actions(): void
     {
-        Schema::create('personas', function (Blueprint $table) {
-            $table->id(); $table->integer('empresas_id'); $table->string('nombres');
-            $table->string('apellidos'); $table->integer('state')->default(1);
-        });
         Schema::create('formas_pago', function (Blueprint $table) {
             $table->id(); $table->string('forma_pago'); $table->string('abreviatura'); $table->integer('state')->default(1);
-        });
-        Schema::create('cotizaciones_productos', function (Blueprint $table) {
-            $table->id(); $table->integer('cotizaciones_id'); $table->string('descripcion_producto');
-            $table->string('stock'); $table->integer('cantidad');
-            foreach (['costo', 'margen_ganancia', 'precio', 'importe_subtotal'] as $column) $table->decimal($column);
-            $table->integer('state')->default(1);
         });
         Schema::table('users', function (Blueprint $table) { $table->integer('tipos_usuarios_id')->nullable(); $table->integer('state')->default(1); });
         Schema::table('oportunidades', function (Blueprint $table) {
             $table->integer('contactos_id')->nullable(); $table->integer('formas_pago_id')->nullable(); $table->integer('ejecutiva_ventas_id')->nullable();
         });
-        Schema::table('orden_venta', fn (Blueprint $table) => $table->string('archivo_orden_compra')->nullable());
         DB::table('personas')->insert(['id' => 1, 'empresas_id' => 3, 'nombres' => 'Contacto', 'apellidos' => 'de prueba']);
         DB::table('formas_pago')->insert(['id' => 1, 'forma_pago' => 'Factura a 30 días', 'abreviatura' => 'F30']);
         DB::table('users')->where('id', 1)->update(['tipos_usuarios_id' => 2]);

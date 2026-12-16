@@ -12,6 +12,27 @@
     min-width: 100px;
 }
 
+.ergo-orders input.purchase-pending-checkbox[type="checkbox"] {
+    appearance: auto;
+    -webkit-appearance: checkbox;
+    display: inline-block;
+    width: 22px !important;
+    height: 22px !important;
+    min-width: 22px !important;
+    min-height: 22px !important;
+    padding: 0;
+    margin: 0;
+    vertical-align: middle;
+    accent-color: #0c5fab;
+    cursor: pointer;
+}
+
+.ergo-orders .purchase-pending-row { cursor: pointer; }
+.ergo-orders .purchase-pending-row:hover > td,
+.ergo-orders .purchase-pending-row.is-selected > td,
+.ergo-orders .purchase-pending-row:has(input:checked) > td { background: #eaf3fb; }
+.ergo-orders .purchase-pending-row:focus-visible { outline: 2px solid #0c5fab; outline-offset: -2px; }
+
 .ergo-orders .ergo-table-header {
     flex-wrap: wrap;
     align-items: flex-start;

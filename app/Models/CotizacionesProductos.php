@@ -38,4 +38,6 @@ class CotizacionesProductos extends Model
     public function Productos(){
 		return $this->belongsTo(Productos::class,'productos_id','id');
 	}
+
+    public function Proveedor() { return $this->belongsTo(Proveedores::class, 'proveedores_id'); }
 }

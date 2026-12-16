@@ -13,7 +13,6 @@ use App\Models\Oportunidades;
 use App\Models\Cotizaciones;
 use App\Models\FormasPago;
 use App\Models\Secuencia;
-use App\Models\Productos;
 use App\Models\Personas;
 use App\Models\Clientes;
 use App\Models\Monedas;
@@ -38,7 +37,6 @@ class CotizacionesController extends Controller
         $clientes=Clientes::where('tipos_empresas_id',2)->where('state',1)->get();
         $contactos=Personas::where('state',1)->get();
         $cotizaciones=Cotizaciones::where('estados_id',1)->where('state',1)->get();
-        $productos=Productos::where('state',1)->get();
         $ejecutivas=User::where('tipos_usuarios_id',2)->where('state',1)->get();
         $estados=Estados::where('state',1)->get();
         return view('cotizaciones.index',compact('oportunidades','cotizaciones','clientes','contactos','formaspago','monedas','estados','ejecutivas'));
@@ -55,13 +53,13 @@ class CotizacionesController extends Controller
         $monedas=Monedas::where('state',1)->get();
         $formaspago=FormasPago::where('state',1)->get();
         $estados=Estados::where('state',1)->get();
-        $productos=Productos::where('state',1)->get();
         $ejecutivas=User::where('tipos_usuarios_id',2)->where('state',1)->get();
         $cotizacionproductos = $cotizacion->ProductosActivos;
+        $proveedoresCotizacion = \App\Models\Proveedores::where('tipos_empresas_id', 1)->where('state', 1)->orderBy('razon_social')->get(['id', 'razon_social']);
 
         $state=1;
         
-        return view('cotizaciones.detail', compact('id','oportunidad','cotizacion','clientes','contactos','monedas','estados','productos','cotizacionproductos','formaspago','ejecutivas'));
+        return view('cotizaciones.detail', compact('id','oportunidad','cotizacion','clientes','contactos','monedas','estados','cotizacionproductos','formaspago','ejecutivas','proveedoresCotizacion'));
         //return response()->json(['message'=>$message, 'error'=>$error, 'oportunidad'=>$oportunidad,'state'=>$state]);
     }
 
@@ -238,7 +236,7 @@ class CotizacionesController extends Controller
         $cotizacion->oportunidades_id = $request->oportunidades_id;
         $cotizacion->descripcion = $oportunidad->descripcion;
         $cotizacion->tiempos_validez_id = 1;
-        $cotizacion->estados_id = 1;
+        $cotizacion->estados_id = $oportunidad->estados_id;
         $cotizacion->state = 1;
         $cotizacion->created_by = Auth::user()->id;
         //$cotizacion->created_at = Carbon::now();

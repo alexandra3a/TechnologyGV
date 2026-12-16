@@ -3,7 +3,7 @@
         // El catálogo de productos puede ser grande: este selector consulta al
         // servidor y no crea miles de <option> en el navegador.
         $(".select-tailwind").not('#productos_id').select2();
-        $('#productos_id').select2({
+        $('#productos_id').filter('select').select2({
             minimumInputLength: 2,
             ajax: {
                 url: '/searchProducto',
@@ -594,6 +594,15 @@
         }).join('');
     }
 
+    function selectorProveedorCotizado(line) {
+        if (!window.COTIZACION_PROVEEDORES) return '';
+        return '<label class="ergo-field-label" for="proveedorcotizado' + line.id + '">Proveedor cotizado</label>' +
+            '<select class="ergo-field-input" id="proveedorcotizado' + line.id + '" onchange="actualizarCotizacionProducto(' + line.id + ')">' +
+            '<option value="">Sin proveedor registrado</option>' + window.COTIZACION_PROVEEDORES.map(function (supplier) {
+                return '<option value="' + supplier.id + '"' + (String(line.proveedores_id) === String(supplier.id) ? ' selected' : '') + '>' + safeAttrValue(supplier.razon_social) + '</option>';
+            }).join('') + '</select>';
+    }
+
     function renderCotizacionProductoRow(cotizacionproducto, index) {
             var cantidad = (cotizacionproducto.cantidad !== null && cotizacionproducto.cantidad !== undefined) ? cotizacionproducto.cantidad : '';
             var costo = (cotizacionproducto.costo !== null && cotizacionproducto.costo !== undefined) ? cotizacionproducto.costo : '';
@@ -606,7 +615,7 @@
 
             return '<tr class="ergo-border-top-width tr-ergo ergo-hover-row" id="cotizacionproducto'+cotizacionproducto.id+'">'+
                         '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 rounded-l-lg border-b-1"><p class="text-center text-gray-900 whitespace-no-wrap">'+i+'</p></td>'+
-                        '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1"><p class="text-center text-gray-900 whitespace-no-wrap"><input type="text" class="w-full ergo-field-input ergo-disabled" id="descripcion'+cotizacionproducto.id+'" value="'+descripcion+'" onchange="actualizarCotizacionProducto('+cotizacionproducto.id+')"/></p></td>'+
+                        '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1"><p class="text-center text-gray-900 whitespace-no-wrap"><input type="text" class="w-full ergo-field-input ergo-disabled" id="descripcion'+cotizacionproducto.id+'" value="'+descripcion+'" onchange="actualizarCotizacionProducto('+cotizacionproducto.id+')"/></p>' + selectorProveedorCotizado(cotizacionproducto) + '</td>'+
                         '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1"><p class="text-center text-gray-900 whitespace-no-wrap"><input type="text" class="w-full ergo-field-input" id="stock'+cotizacionproducto.id+'" value="'+stock+'" oninput="programarActualizacionCotizacionProducto('+cotizacionproducto.id+');"/></p></td>'+
                         '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1"><p class="text-center text-gray-900 whitespace-no-wrap"><input type="number" step="0.00001" class="w-full ergo-field-input" id="cantidad'+cotizacionproducto.id+'" value="'+cantidad+'" oninput="calcularPrecioCotizacionProducto('+cotizacionproducto.id+');"/></p></td>'+
                         '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1"><p class="text-center text-gray-900 whitespace-no-wrap"><input type="number" step="0.00001" class="w-full ergo-field-input" id="costo'+cotizacionproducto.id+'" value="'+costo+'" oninput="calcularPrecioCotizacionProducto('+cotizacionproducto.id+');"/></p></td>'+
@@ -981,6 +990,10 @@
                                         return false;
                                     }
                                     var formData = new FormData(document.getElementById("storeOrdenVenta"));
+                                    var orderModal = this;
+                                    if (orderModal.savingOrder) return false;
+                                    orderModal.savingOrder = true;
+                                    orderModal.$$formSubmit.prop('disabled', true);
                                     $.ajax({
                                         type: "post",
                                         url: "/storeOrdenVenta",
@@ -993,12 +1006,22 @@
                                             if (response.state==1) {
                                                 toastr.success(response.message);
                                                 $.alert('La orden de venta fue creada con la OC: ' + numero);
-                                                $('#estados_id').val(5);
+                                                $('#estados_id').val(response.estado_aprobado_id);
+                                                orderModal.close();
                                             }else{
                                                 toastr.success(response.error);
                                             }
+                                        },
+                                        error: function (xhr) {
+                                            var errors = xhr.responseJSON && xhr.responseJSON.errors;
+                                            toastr.error(errors ? Object.values(errors).flat().join(' ') : 'No se pudo registrar la orden de venta.');
+                                        },
+                                        complete: function () {
+                                            orderModal.savingOrder = false;
+                                            orderModal.$$formSubmit.prop('disabled', false);
                                         }
                                     });
+                                    return false;
                                 }
                             },
                             cancel: function () {
@@ -1241,6 +1264,7 @@
                 stock: $('#stock' + id).val(),
                 cantidad: numeroCotizacionProducto('#cantidad' + id),
                 costo: numeroCotizacionProducto('#costo' + id),
+                proveedores_id: $('#proveedorcotizado' + id).length ? ($('#proveedorcotizado' + id).val() || null) : undefined,
                 margen: numeroCotizacionProducto('#margen' + id)
             },
             error: function (xhr) {

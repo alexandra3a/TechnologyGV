@@ -1,12 +1,4 @@
 <form role="form">
-    @php
-        $productoOptions = $productos->map(function ($producto) {
-            return [
-                'value' => $producto->id,
-                'label' => $producto->id.' - '.$producto->numero_parte.' - '.$producto->producto,
-            ];
-        })->values()->all();
-    @endphp
 
     <div class="space-y-6">
         <div class="ergo-panel-card" id="cargarproductos">
@@ -14,10 +6,9 @@
                 <div>
                     <input type="text" id="cotizaciones_id" class="hidden">
                     <h3 class="ergo-panel-title">Agregar producto</h3>
-                    <livewire:components.searchable-select
+                    <livewire:components.product-select
                         label="Producto"
                         name="productos_id"
-                        :options="$productoOptions"
                         placeholder="Selecciona un producto"
                         search-placeholder="Busca por parte o descripcion"
                     />

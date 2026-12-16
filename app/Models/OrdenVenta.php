@@ -32,6 +32,15 @@ class OrdenVenta extends Model
       return $this->belongsTo(Estados::class,'estados_id','id');
     }
 
+    public function scopeReadyForPurchase($query)
+    {
+        return $query->where('state', 1)
+            ->whereRaw("TRIM(COALESCE(numero_orden_compra, '')) <> ''")
+            ->whereRaw("TRIM(COALESCE(archivo_orden_compra, '')) <> ''")
+            ->whereHas('Cotizaciones', fn ($quotation) => $quotation->where('state', 1)
+                ->whereHas('Estados', fn ($status) => $status->whereRaw("LOWER(TRIM(estado)) = 'aprobado'")));
+    }
+
     public static function searchOrdenVenta($termino){
       $termino = trim((string) $termino);
       $patron = '%'.$termino.'%';

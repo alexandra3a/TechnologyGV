@@ -30,4 +30,5 @@ class OrdenVentaProductos extends Model
 	}
 
     public function ComprasDetalles() { return $this->hasMany(OrdenCompraDetalle::class, 'orden_venta_producto_id'); }
+    public function CotizacionProducto() { return $this->belongsTo(CotizacionesProductos::class, 'cotizacion_producto_id'); }
 }

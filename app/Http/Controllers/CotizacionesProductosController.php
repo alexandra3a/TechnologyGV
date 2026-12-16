@@ -96,6 +96,7 @@ class CotizacionesProductosController extends Controller
             'cantidad' => ['nullable', 'numeric', 'min:0'],
             'costo' => ['nullable', 'numeric', 'min:0'],
             'margen' => ['nullable', 'numeric'],
+            'proveedores_id' => ['sometimes', 'nullable', 'integer', \Illuminate\Validation\Rule::exists('empresas', 'id')->where('tipos_empresas_id', 1)->where('state', 1)],
         ]);
 
         $cotizacion = CotizacionesProductos::where('id', $data['cotizacionesproducto_id'])
@@ -114,6 +115,7 @@ class CotizacionesProductosController extends Controller
         $cotizacion->cantidad = $cantidad;
         $cotizacion->stock = $stock;
         $cotizacion->costo = $costo;
+        if (array_key_exists('proveedores_id', $data)) $cotizacion->proveedores_id = $data['proveedores_id'];
         $cotizacion->margen_ganancia = $margen;
         $cotizacion->precio = $precio;
         $cotizacion->importe_subtotal = $importe_sub;

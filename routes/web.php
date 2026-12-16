@@ -63,6 +63,7 @@ Route::middleware(['auth:sanctum', 'verified'])->group(function () use($namespac
     Route::post('/listCliente', $namespace.'ClientesController@list')->name('listcliente');
 
     //PROVEEDORES
+    Route::get('/Proveedores/{id}/datos-compra', $namespace.'ProveedoresController@purchaseData')->name('proveedores.purchase-data');
     Route::get('/Proveedores', $namespace.'ProveedoresController@index')->name('proveedores');
     Route::post('/storeProveedor', $namespace.'ProveedoresController@store')->name('storeproveedor');
     Route::post('/showProveedor', $namespace.'ProveedoresController@show')->name('showproveedor');

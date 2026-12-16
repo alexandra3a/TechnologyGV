@@ -21,9 +21,10 @@ const assert = require('node:assert/strict');
     assert.ok(browserPath, 'Set ORDERS_TEST_BROWSER to a Chromium browser executable.');
     function prepareHtml(file) {
     let html = fs.readFileSync(path.join(fixture, file), 'utf8');
-    html = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+    html = html.replace(/<script\b(?![^>]*type="application\/json")[^>]*>[\s\S]*?<\/script>/gi, '');
     html = html.replace(/(href|src)="https?:\/\/[^/"\s]+\/(app|css|image|js)\//g, '$1="/$2/');
     html = html.replace(/action="https?:\/\/[^/"\s]+\//g, 'action="/');
+    html = html.replace(/href="https?:\/\/[^/"\s]+\/ProductosComprarProveedores"/g, 'href="/ProductosComprarProveedores"');
     html = html.replace(/<link\b[^>]*href="https?:[^>]*>/gi, '');
     html = html.replace('</body>', `<script src="/app/js/jquery-3.3.1.min.js"></script>
         <script>window.notifications=[];window.toastr={error:m=>notifications.push(m),success:m=>notifications.push(m)};</script>
@@ -32,13 +33,43 @@ const assert = require('node:assert/strict');
     }
     const html = prepareHtml('create.html');
     const saleHtml = prepareHtml('sale-detail.html');
+    const selectedHtml = prepareHtml('selected-create.html');
+    const suppliersHtml = prepareHtml('suppliers.html').replace('</body>', `<script>
+        window.PROVEEDORES_MONEDAS=${fs.readFileSync(path.join(fixture, 'currencies.json'), 'utf8')};
+    </script><script src="/app/js/jquery-confirm.js"></script><script src="/app/js/Proveedores.js"></script></body>`);
+    const pendingHtml = prepareHtml('pending-list.html').replace('</body>', `<script>
+        document.querySelector('#purchase-pending-list').setAttribute('x-data', '{ automatico: true }');
+    </script><script src="/test-alpine.js"></script></body>`);
     const submissions = [];
     const saleUpdates = [];
+    const supplierSubmissions = [];
     let pendingLoads = 0;
     const server = http.createServer((req, res) => {
         const url = new URL(req.url, 'http://localhost');
         if (url.pathname === '/') { res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.end(html); return; }
         if (url.pathname === '/sale') { res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.end(saleHtml); return; }
+        if (url.pathname === '/selected') { res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.end(selectedHtml); return; }
+        if (url.pathname === '/suppliers') { res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.end(suppliersHtml); return; }
+        if (url.pathname === '/Proveedores/1/datos-compra') {
+            const currency = url.searchParams.get('moneda_id') === '2' ? 2 : 1;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(fs.readFileSync(path.join(fixture, 'supplier-data-' + currency + '.json'))); return;
+        }
+        if (url.pathname === '/Proveedores/2/datos-compra') {
+            res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify({ state: 1, cuentas: [], contactos: [] })); return;
+        }
+        if (url.pathname === '/storeProveedor') {
+            let body = ''; req.on('data', chunk => { body += chunk; });
+            req.on('end', () => {
+                supplierSubmissions.push(new URLSearchParams(body));
+                res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify({ state: 1, message: 'Proveedor registrado' }));
+            }); return;
+        }
+        if (url.pathname === '/ProductosComprarProveedores') { res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.end(pendingHtml); return; }
+        if (url.pathname === '/test-alpine.js') {
+            res.setHeader('Content-Type', 'text/javascript');
+            res.end(fs.readFileSync(path.join(root, 'node_modules/alpinejs/dist/cdn.min.js'))); return;
+        }
         if (url.pathname === '/updateOrdenVenta') {
             let body = ''; req.on('data', chunk => { body += chunk; });
             req.on('end', () => {
@@ -118,6 +149,19 @@ const assert = require('node:assert/strict');
         process.stdout.write('Form loaded.\n');
         await evaluate(`document.querySelector('#purchase-supplier').value='1';document.querySelector('.js-purchase-add').click();`);
         assert.equal(await evaluate(`document.querySelectorAll('#purchase-selected .js-purchase-line').length`), 1);
+        await waitFor(() => evaluate(`document.querySelector('#purchase-account').value==='001-123456'`), 'supplier accounts in soles');
+        assert.equal(await evaluate(`document.querySelector('#purchase-bank').value`), 'Banco Soles');
+        assert.equal(await evaluate(`document.querySelector('#purchase-cci').value`), '00123456789012345678');
+        assert.equal(await evaluate(`document.querySelector('#purchase-contact-options option').value`), 'Ana Perez');
+        await evaluate(`document.querySelector('#purchase-currency').value='2';document.querySelector('#purchase-currency').dispatchEvent(new Event('change',{bubbles:true}))`);
+        await waitFor(() => evaluate(`document.querySelector('#purchase-account').value==='002-654321'`), 'supplier accounts in dollars');
+        assert.equal(await evaluate(`document.querySelector('#purchase-bank-account').options.length`), 2, 'Only dollar accounts should be listed');
+        await evaluate(`document.querySelector('#purchase-currency').value='1';document.querySelector('#purchase-currency').dispatchEvent(new Event('change',{bubbles:true}))`);
+        await waitFor(() => evaluate(`document.querySelector('#purchase-account').value==='001-123456'`), 'back to soles');
+        assert.equal(await evaluate(`document.querySelector('#purchase-bank-account').options.length`), 3, 'Both soles accounts should be selectable');
+        await evaluate(`{ let account=document.querySelector('#purchase-bank-account');account.value='503';account.dispatchEvent(new Event('change',{bubbles:true})); }`);
+        assert.equal(await evaluate(`document.querySelector('#purchase-account').value`), '003-111111');
+        await evaluate(`{ let account=document.querySelector('#purchase-bank-account');account.value='501';account.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#purchase-contact').value='Contacto escrito'; }`);
         await evaluate(`let q=document.querySelector('.js-purchase-quantity');q.value='2.5';let c=document.querySelector('.js-purchase-cost');c.value='11.11';c.dispatchEvent(new Event('input',{bubbles:true}));`);
         assert.equal(await evaluate(`document.querySelector('#purchase-total').textContent`), '32.78');
         await evaluate(`document.querySelectorAll('.js-purchase-add')[1].click()`);
@@ -143,9 +187,41 @@ const assert = require('node:assert/strict');
         assert.equal(submissions[0].get('lineas[0][cantidad]'), '2.5');
         assert.equal(submissions[0].get('lineas[0][costo]'), '11.11');
         assert.equal(submissions[0].get('proveedores_id'), '1');
+        assert.equal(submissions[0].get('cuenta_bancaria_id'), '501');
+        assert.equal(submissions[0].get('ejecutivo'), 'Contacto escrito');
         await evaluate(`document.querySelector('#purchaseOrderForm').requestSubmit()`);
         await waitFor(() => evaluate(`location.pathname==='/created'`), 'successful save');
         assert.equal(submissions.length, 2);
+        await call('Page.navigate', { url: 'http://127.0.0.1:' + port + '/selected' });
+        await waitFor(() => evaluate(`document.querySelectorAll('#purchase-selected .js-purchase-line').length===1`), 'selected products form');
+        assert.equal(await evaluate(`document.querySelector('#purchase-pending-table')===null && document.querySelector('#purchase-pending-search')===null`), true, 'Selected purchase form must hide the pending catalog');
+        await evaluate(`Array.from(document.querySelectorAll('a')).find(a=>a.textContent.trim()==='Volver al listado').click()`);
+        await waitFor(() => evaluate(`!!document.querySelector('#purchase-pending-list')?._x_dataStack`), 'return to pending list with Alpine');
+        assert.equal(await evaluate(`document.querySelector('#purchaseOrderForm')===null`), true, 'Returning to the list must hide the purchase form');
+        assert.equal(await evaluate(`document.querySelector('.purchase-pending-checkbox').getBoundingClientRect().height>=22`), true, 'Selection checkbox must have a usable height');
+        await evaluate(`document.querySelector('.purchase-pending-row td:nth-child(2)').click()`);
+        assert.equal(await evaluate(`document.querySelector('.purchase-pending-checkbox').checked`), true, 'Clicking the row must select the product');
+        await evaluate(`document.querySelector('.purchase-pending-checkbox').click()`);
+        assert.equal(await evaluate(`document.querySelector('.purchase-pending-checkbox').checked`), false, 'Clicking the checkbox must toggle once');
+        await evaluate(`document.querySelector('.purchase-pending-row').dispatchEvent(new KeyboardEvent('keydown',{key:' ',bubbles:true,cancelable:true}))`);
+        assert.equal(await evaluate(`document.querySelector('.purchase-pending-checkbox').checked`), true, 'Space on a focused row must select it');
+        await evaluate(`let link=document.querySelector('.purchase-pending-row a');link.addEventListener('click',e=>e.preventDefault(),{once:true});link.click()`);
+        assert.equal(await evaluate(`document.querySelector('.purchase-pending-checkbox').checked`), true, 'Opening a sale link must not toggle selection');
+        process.stdout.write('Pending list checks passed: checkbox height, row selection, single toggle, selected form and return navigation.\n');
+        await call('Page.navigate', { url: 'http://127.0.0.1:' + port + '/suppliers' });
+        await waitFor(() => evaluate(`typeof window.nuevoProveedor==='function'`), 'supplier editor load');
+        await evaluate(`window.nuevoProveedor()`);
+        await waitFor(() => evaluate(`!!document.querySelector('.supplier-form')`), 'supplier registration form');
+        await evaluate(`document.querySelector('#supplier-razon_social').value='Proveedor de prueba';document.querySelector('#supplier-ruc_dni').value='20100000009';
+            document.querySelector('[data-account=moneda_id]').value='1';document.querySelector('[data-account=banco]').value='Banco de prueba';
+            document.querySelector('[data-account=numero_cuenta]').value='000123456';document.querySelector('[data-account=cci]').value='00123456789012345678';
+            document.querySelector('.js-supplier-add-account').click();`);
+        assert.equal(await evaluate(`document.querySelectorAll('.supplier-bank-row').length`), 2);
+        await evaluate(`document.querySelectorAll('.js-supplier-remove-account')[1].click();document.querySelector('.jconfirm-buttons .btn-blue').click()`);
+        await waitFor(() => supplierSubmissions.length === 1, 'supplier bank account save');
+        assert.equal(supplierSubmissions[0].get('cuentas[0][numero_cuenta]'), '000123456');
+        assert.equal(supplierSubmissions[0].get('cuentas[0][cci]'), '00123456789012345678');
+        process.stdout.write('Banking checks passed: supplier registration, currency filtering, account selection and typed contacts.\n');
         await call('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1100, deviceScaleFactor: 1, mobile: false });
         await call('Page.navigate', { url: 'http://127.0.0.1:' + port + '/sale' });
         await waitFor(() => evaluate(`!!window.jQuery && !!document.querySelector('.ergo-sale-products') && document.readyState==='complete'`), 'sale detail load');
