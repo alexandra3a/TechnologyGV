@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
-        @php($reactiveModules = request()->routeIs('dashboard','marcas','unidadesmedidas','productos','clientes','proveedores','personas','oportunidades','showoportunidad','cotizaciones','showCotizacion','ordenventa','showOrdenVenta','ordencompra','ordencompra.create','showOrdenCompra','productoscomprarproveedores'))
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
@@ -35,7 +34,6 @@
         <link rel="stylesheet" href="{{ asset('app/plugins/cropme/cropme.min.css') }}">
 
         @livewireStyles
-        <link rel="stylesheet" href="{{ asset('app/css/reactive.css') }}?v={{ filemtime(public_path('app/css/reactive.css')) }}">
 
         <!-- Scripts -->
         <script src="{{ asset('app/js/jquery-3.3.1.min.js') }}"></script>
@@ -62,7 +60,6 @@
         <script src="{{ asset('app/plugins/jquerymaskmoney/jquery.maskMoney.min.js') }}" ></script>
         
         <!-- jquery propios -->
-        @unless($reactiveModules)
         <script src="{{ asset('/app/js/functionErgo.js') }}"></script>
         <script src="{{ asset('/app/js/UnidadesMedidas.js') }}"></script>
         <script src="{{ asset('/app/js/Marcas.js') }}"></script>
@@ -73,7 +70,6 @@
         <script src="{{ asset('/app/js/Oportunidades.js') }}?v={{ filemtime(public_path('app/js/Oportunidades.js')) }}" ></script>
         <script src="{{ asset('/app/js/Cotizaciones.js') }}?v={{ filemtime(public_path('app/js/Cotizaciones.js')) }}" ></script>
         <script src="{{ asset('/app/js/OrdenCompra.js') }}?v={{ filemtime(public_path('app/js/OrdenCompra.js')) }}" ></script>
-        @endunless
         
         
         <!-- Tippy js -->
@@ -88,7 +84,7 @@
         <!-- Styles -->
         <link rel="stylesheet" href="{{ asset('/app/css/styleBootstrap.css') }}">
         <link rel="stylesheet" href="{{ asset('/app/css/styleErgo.css') }}">
-        @if($reactiveModules || request()->routeIs('ordencompra*', 'showOrdenCompra', 'ordenventa', 'showOrdenVenta', 'productoscomprarproveedores'))
+        @if(request()->routeIs('ordencompra*', 'showOrdenCompra', 'ordenventa', 'showOrdenVenta', 'productoscomprarproveedores'))
             <link rel="stylesheet" href="{{ asset('/app/css/orders.css') }}?v={{ filemtime(public_path('app/css/orders.css')) }}">
         @endif
 
@@ -170,10 +166,9 @@
 
         @livewireScripts
 
-        @unless($reactiveModules)<script src="{{ asset('/app/js/ModuleListings.js') }}?v={{ filemtime(public_path('app/js/ModuleListings.js')) }}"></script>@endunless
+        <script src="{{ asset('/app/js/ModuleListings.js') }}?v={{ filemtime(public_path('app/js/ModuleListings.js')) }}"></script>
         <script src="{{ asset('/js/app.js') }}"></script>
         <script src="{{ asset('/js/all.js') }}"></script>
-        @unless($reactiveModules)
         <script defer>
             function app() {
                 return{
@@ -282,6 +277,5 @@
             // });
 
         </script>
-        @endunless
     </body>
 </html>

@@ -11,11 +11,7 @@ class PurchaseOrderRequest extends FormRequest
 
     public function rules(): array
     {
-        return $this->rulesFor($this->route('id') !== null);
-    }
-
-    public function rulesFor(bool $editing): array
-    {
+        $editing = $this->route('id') !== null;
         return [
             'proveedores_id' => [$editing ? 'sometimes' : 'required', 'integer', Rule::exists('empresas', 'id')->where('state', 1)->where('tipos_empresas_id', 1)],
             'moneda_id' => [$editing ? 'sometimes' : 'required', 'integer', Rule::exists('monedas', 'id')->where('state', 1)],

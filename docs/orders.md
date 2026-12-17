@@ -4,7 +4,7 @@
 
 Ventas conserva el listado actual y añade paginación con búsqueda, estado y rango de fechas. Tanto `GET /OrdenVenta` como el endpoint existente `POST /searchOrdenVenta` devuelven la misma tabla y paginación para solicitudes AJAX. Los filtros viajan en cada solicitud y en los enlaces de paginación.
 
-Compras utiliza `OrdenCompraController`, el servicio `PurchaseOrders`, los modelos existentes de proveedores y productos, el diseño `ergo-*`, `x-app-layout`, `x-button-form` y componentes Livewire para listados, formularios y edición. Ver `livewire-modules.md`. `/ProductosComprarProveedores` muestra un componente Livewire con búsqueda, selección entre páginas y actualización cada diez segundos, que se puede pausar con Alpine. La selección pasa al formulario de una nueva compra.
+Compras utiliza `OrdenCompraController`, el servicio `PurchaseOrders`, los modelos existentes de proveedores y productos, el diseño `ergo-*`, `x-app-layout`, `x-button-form` y el selector Select2 ya instalado. `/ProductosComprarProveedores` muestra un componente Livewire con búsqueda, selección entre páginas y actualización cada diez segundos, que se puede pausar con Alpine. La selección pasa al formulario de una nueva compra.
 
 Una línea es elegible cuando está activa, su producto y orden de venta están activos, la cotización está activa en estado **Aprobado**, y la orden de venta tiene número y archivo de OC del cliente. Se comprueba otra vez al guardar. Las líneas con compras históricas asignadas o sin saldo no aparecen.
 
@@ -16,7 +16,7 @@ Los pendientes muestran producto, orden de venta, cliente, OC del cliente, prove
 
 El registro y edición de proveedores requieren al menos una cuenta con moneda activa, banco, número de cuenta y CCI de 20 dígitos. Se permiten varias cuentas por moneda. Los números se conservan como texto para mantener ceros iniciales. Quitar una cuenta la inactiva; no elimina datos de compras anteriores.
 
-En la nueva OC, cambiar proveedor o moneda actualiza las opciones bancarias en Livewire. El endpoint `/Proveedores/{id}/datos-compra` se conserva para compatibilidad. Solo se muestran sus cuentas activas en esa moneda; se completa banco, cuenta y CCI, y el usuario puede elegir otra cuenta de la lista. Si no tiene cuentas en esa moneda, se informa y no se utiliza una cuenta de otra moneda. El servidor comprueba proveedor y moneda y toma los datos bancarios de la cuenta registrada. La compra conserva su propia copia de esos datos, que también aparece en el PDF.
+En la nueva OC, cambiar proveedor o moneda consulta `/Proveedores/{id}/datos-compra`. Solo se muestran sus cuentas activas en esa moneda; se completa banco, cuenta y CCI, y el usuario puede elegir otra cuenta de la lista. Si no tiene cuentas en esa moneda, se informa y no se utiliza una cuenta de otra moneda. El servidor comprueba proveedor y moneda y toma los datos bancarios de la cuenta registrada. La compra conserva su propia copia de esos datos, que también aparece en el PDF.
 
 El contacto permite seleccionar un nombre de `personas` activo y vinculado al proveedor, o escribir un nombre libre. El nombre se guarda en la orden. Al cambiar proveedor se vacían las sugerencias y el contacto anterior. Las respuestas antiguas de solicitudes bancarias no reemplazan una selección más reciente.
 
