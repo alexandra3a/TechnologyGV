@@ -140,7 +140,7 @@
                     <x-button-form type="button" class="ergo-btn-primary" id="btnActualizarOrdenVenta">Guardar</x-button-form>
                     <x-button-form type="button" class="ergo-btn-secondary" id="btnVistaPreviaOrdenVenta">Vista previa</x-button-form>
                     @if(!empty($orden_venta->archivo_orden_compra))
-                        <a class="ergo-btn-secondary" href="{{ url('/public/'.$orden_venta->archivo_orden_compra) }}" target="_blank" rel="noopener">Orden de compra del cliente</a>
+                        <a class="ergo-btn-secondary" href="{{ url($orden_venta->archivo_orden_compra) }}" target="_blank" rel="noopener">Orden de compra del cliente</a>
                     @endif
                 </div>
             </div>
