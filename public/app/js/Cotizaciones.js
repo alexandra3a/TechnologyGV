@@ -998,6 +998,7 @@
                                         type: "post",
                                         url: "/storeOrdenVenta",
                                         dataType: "json",
+                                        headers: { 'Accept': 'application/json' },
                                         data: formData,
                                         cache: false,
                                         contentType: false,
@@ -1012,9 +1013,23 @@
                                                 toastr.success(response.error);
                                             }
                                         },
-                                        error: function (xhr) {
+                                        error: function (xhr, status) {
                                             var errors = xhr.responseJSON && xhr.responseJSON.errors;
-                                            toastr.error(errors ? Object.values(errors).flat().join(' ') : 'No se pudo registrar la orden de venta.');
+                                            var message;
+                                            if (xhr.status === 401 || xhr.status === 419) {
+                                                message = 'Tu sesión venció. Recarga la página, inicia sesión nuevamente y vuelve a seleccionar el archivo de la OC.';
+                                            } else if (xhr.status === 413) {
+                                                message = 'El servidor rechazó el tamaño del archivo. Selecciona una OC de hasta 10 MB; si persiste, solicita revisar el límite de subida del servidor.';
+                                            } else if (xhr.status === 422 && errors) {
+                                                message = Object.values(errors).flat().join(' ');
+                                            } else if (status === 'parsererror' && xhr.status === 200) {
+                                                message = 'El servidor devolvió una página en lugar de la confirmación. Recarga la página y comprueba que tu sesión siga activa.';
+                                            } else if (xhr.status === 0) {
+                                                message = 'No hubo respuesta del servidor. Comprueba tu conexión y revisa si la orden se creó antes de volver a intentar.';
+                                            } else {
+                                                message = 'No se pudo registrar la orden de venta (HTTP ' + xhr.status + '). Solicita al administrador revisar storage/logs/laravel.log.';
+                                            }
+                                            toastr.error(message);
                                         },
                                         complete: function () {
                                             orderModal.savingOrder = false;

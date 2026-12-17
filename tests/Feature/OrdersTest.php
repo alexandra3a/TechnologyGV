@@ -91,6 +91,35 @@ class OrdersTest extends TestCase
             'lineas' => [['id' => 1, 'cantidad' => $quantity, 'costo' => $cost]]];
     }
 
+    private function customerPurchaseOrderPayload(): array
+    {
+        DB::table('cotizaciones')->insert(['id' => 21, 'oportunidades_id' => 10, 'estados_id' => 1]);
+        DB::table('cotizaciones_productos')->insert(['id' => 2, 'cotizaciones_id' => 21, 'productos_id' => 1, 'cantidad' => 1, 'costo' => 10]);
+        return ['cotizaciones_id' => 21, 'numero_orden_compra' => 'OC-PRUEBA', 'direccion_entrega' => 'Lima',
+            'archivo_orden_compra' => \Illuminate\Http\UploadedFile::fake()->create('cliente.pdf', 10, 'application/pdf')];
+    }
+
+    public function test_sale_failure_returns_a_reference_and_rolls_back_when_the_server_schema_is_missing(): void
+    {
+        $data = $this->customerPurchaseOrderPayload();
+        Schema::drop('orden_venta_productos');
+        $response = $this->postJson('/storeOrdenVenta', $data)->assertUnprocessable()->assertJsonValidationErrors('orden_venta');
+        $this->assertStringContainsString('Referencia:', $response->json('errors.orden_venta.0'));
+        $this->assertStringNotContainsString('SQLSTATE', $response->getContent());
+        $this->assertDatabaseCount('orden_venta', 1);
+        $this->assertDatabaseHas('cotizaciones', ['id' => 21, 'estados_id' => 1]);
+    }
+
+    public function test_sale_file_failure_keeps_quotation_unapproved_and_does_not_leave_a_header(): void
+    {
+        $data = $this->customerPurchaseOrderPayload();
+        \Illuminate\Support\Facades\File::partialMock()->shouldReceive('put')->once()->andReturn(false);
+        $this->postJson('/storeOrdenVenta', $data)->assertUnprocessable()->assertJsonValidationErrors('orden_venta');
+        $this->assertDatabaseCount('orden_venta', 1);
+        $this->assertDatabaseCount('orden_venta_productos', 2);
+        $this->assertDatabaseHas('cotizaciones', ['id' => 21, 'estados_id' => 1]);
+    }
+
     private function supplierPayload(): array
     {
         return ['razon_social' => 'Proveedor bancarizado', 'ruc_dni' => '20100000009', 'cuentas' => [

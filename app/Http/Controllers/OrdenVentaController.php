@@ -119,8 +119,11 @@ class OrdenVentaController extends Controller
                 $directory = 'ordenescompras/'.$order->id;
                 $file = $request->file('archivo_orden_compra');
                 $filename = \Illuminate\Support\Str::uuid().'.'.$file->extension();
-                $file->move(public_path($directory), $filename);
                 $savedFile = public_path($directory.'/'.$filename);
+                \Illuminate\Support\Facades\File::ensureDirectoryExists(public_path($directory));
+                if (\Illuminate\Support\Facades\File::put($savedFile, $file->get()) === false) {
+                    throw new \RuntimeException('Customer purchase order attachment could not be written.');
+                }
                 $order->archivo_orden_compra = $directory.'/'.$filename;
                 $order->numero = str_pad($order->id, 6, '0', STR_PAD_LEFT);
                 $order->save();
@@ -141,8 +144,31 @@ class OrdenVentaController extends Controller
                 return $order;
             });
         } catch (\Throwable $exception) {
-            if ($savedFile) \Illuminate\Support\Facades\File::delete($savedFile);
-            throw $exception;
+            if ($savedFile) {
+                try { \Illuminate\Support\Facades\File::delete($savedFile); }
+                catch (\Throwable $cleanupError) { report($cleanupError); }
+            }
+            if ($exception instanceof \Illuminate\Validation\ValidationException ||
+                $exception instanceof \Illuminate\Database\Eloquent\ModelNotFoundException) {
+                throw $exception;
+            }
+            $reference = (string) \Illuminate\Support\Str::uuid();
+            \Illuminate\Support\Facades\Log::error('No se pudo registrar la orden de venta.', [
+                'reference' => $reference, 'cotizacion_id' => $data['cotizaciones_id'],
+                'user_id' => $request->user()->id, 'exception' => $exception,
+            ]);
+            $state = $exception instanceof \Illuminate\Database\QueryException ? (string) $exception->getCode() : '';
+            $message = match ($state) {
+                '42703', '42P01', '42S22', '42S02' => 'La base de datos requiere una actualización del módulo de ventas. Solicita al administrador aplicar las migraciones pendientes.',
+                '42501' => 'El usuario de base de datos no tiene permisos para registrar la orden. Solicita al administrador revisar los permisos del módulo de ventas.',
+                '22001' => 'Un dato supera el tamaño permitido por la base de datos. Solicita al administrador revisar las columnas de la orden de venta.',
+                default => $exception instanceof \Illuminate\Database\QueryException
+                    ? 'La base de datos rechazó el registro de la orden. Solicita al administrador revisar el registro de errores.'
+                    : 'No se pudo completar el registro o guardar el archivo de la OC. Solicita al administrador revisar el registro de errores y los permisos de almacenamiento.',
+            };
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'orden_venta' => $message.' Referencia: '.$reference,
+            ]);
         }
         return response()->json(['state' => 1, 'error' => '', 'orden_venta' => $order,
             'estado_aprobado_id' => $order->estados_id,
