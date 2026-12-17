@@ -7,7 +7,8 @@ const { spawn, spawnSync } = require('node:child_process');
 
 (async () => {
     const root = path.resolve(__dirname, '..');
-    const copying = process.env.TECHNOLOGY_COPY_BROWSER === '1';
+    const creating = process.env.TECHNOLOGY_CREATE_BROWSER === '1';
+    const copying = creating || process.env.TECHNOLOGY_COPY_BROWSER === '1';
     const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'technology-components-'));
     const database = path.join(folder, 'fixture.sqlite');
     if (!copying) fs.writeFileSync(database, '');
@@ -56,6 +57,23 @@ const { spawn, spawnSync } = require('node:child_process');
         inspect = evaluate;
         await call('Network.enable');
         await call('Network.setBlockedURLs', { urls: ['https://*'] });
+        if (creating) {
+            await call('Page.navigate', { url: 'http://127.0.0.1:' + port + '/Cotizaciones' });
+            await waitFor(() => evaluate('!!window.Livewire && !!window.jQuery?.confirm && !!document.querySelector("#btnNuevaCotizacion")'), 'quotation listing');
+            await evaluate(`document.querySelector('#btnNuevaCotizacion').click(); document.querySelector('#descripcion').value='Borrador conservado'; document.querySelector('#clientes_id_search').click();`);
+            await evaluate(`Array.from(document.querySelectorAll('#nuevacotizacion button')).find(b => b.getAttribute('wire:click')?.startsWith('selectOption')).click()`);
+            await waitFor(() => evaluate('document.querySelector("#clientes_id").value === "2" && document.querySelector("#contactos_id option[value=\\"1\\"]")'), 'selected customer and contacts');
+            assert.equal(await evaluate('!document.querySelector("#nuevacotizacion").classList.contains("hidden")'), true, 'Selecting a customer must keep the form open');
+            assert.equal(await evaluate('document.querySelector("#descripcion").value'), 'Borrador conservado');
+            await evaluate(`Livewire.find(document.querySelector('[data-livewire-module]').getAttribute('wire:id')).call('$refresh')`);
+            assert.equal(await evaluate('!document.querySelector("#nuevacotizacion").classList.contains("hidden")'), true, 'A parent render must preserve the form');
+            assert.equal(await evaluate('document.querySelector("#descripcion").value'), 'Borrador conservado');
+            await evaluate(`$('#contactos_id').val('1'); $('#formas_pago_id').val('1'); $('#monedas_id').val('1'); $('#ejecutiva_ventas_id').val('1'); document.querySelector('#btnGuardarCotizacion').click();`);
+            await waitFor(() => evaluate('document.querySelector("#listaCotizaciones").textContent.includes("Borrador conservado")'), 'saved quotation in listing');
+            assert.equal(await evaluate('document.querySelector("#nuevacotizacion").classList.contains("hidden")'), true, 'Saving returns to listing');
+            process.stdout.write('Quotation creation browser checks passed: customer, contacts and draft survive selection and parent render.\n');
+            return;
+        }
         if (copying) {
             await call('Page.navigate', { url: 'http://127.0.0.1:' + port + '/Cotizaciones' });
             await waitFor(() => evaluate('!!window.Livewire && typeof copiarCotizacion === "function" && !!window.jQuery.confirm && !!document.querySelector("#oportunidad-100 [onclick^=copiarCotizacion]")'), 'quotation list');
@@ -126,3 +144,4 @@ const { spawn, spawnSync } = require('node:child_process');
         socket?.close(); browser.kill(); server.kill();
     }
 })().catch(error => { console.error(error); process.exitCode = 1; });
+

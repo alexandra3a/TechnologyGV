@@ -1,9 +1,10 @@
 <div class="ergo-list-shell">
-    <div class="hidden w-full" id="nuevacotizacion" style="min-height: 550px">
+    {{-- The draft belongs to client widgets; nested Livewire selectors update independently. --}}
+    <div wire:ignore class="hidden w-full" id="nuevacotizacion" style="min-height: 550px">
         @include('cotizaciones.form')
     </div>
 
-    <div id="cotizaciones" class="ergo-page-shell">
+    <div wire:ignore.self id="cotizaciones" class="ergo-page-shell">
         <div class="ergo-page-content">
             <div class="ergo-toolbar">
                 <div class="ergo-toolbar-copy">

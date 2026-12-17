@@ -32,9 +32,10 @@
                     <h3 class="ergo-panel-title">Datos del cliente</h3>
 
                     <div class="space-y-5">
-                        <div class="flex items-end gap-2">
+                        <div class="flex items-center justify-between gap-2">
                             <div class="flex-1">
                                 <livewire:components.searchable-select
+                                    :key="'cotizacion-cliente-selector'"
                                     label="Empresa"
                                     name="clientes_id"
                                     :options="$clienteOptions"
