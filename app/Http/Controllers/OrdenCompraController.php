@@ -17,6 +17,7 @@ class OrdenCompraController extends Controller
     public function index(Request $request)
     {
         $request->validate(['proveedor_id' => ['nullable', 'integer', 'min:1']]);
+        if (!$request->ajax()) return view('ordencompra.index');
         $query = OrdenCompra::with('Estados', 'Monedas')->where('state', 1);
         $term = trim((string) $request->input('search', ''));
         if ($term !== '') {

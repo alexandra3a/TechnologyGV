@@ -1,0 +1,32 @@
+<div class="ergo-page-shell reactive-page" x-data="{ pendientes: @entangle('showPending') }"><div class="ergo-page-content">
+    <div class="ergo-toolbar"><h1 class="ergo-page-title">{{ $order ? 'Orden de compra '.str_pad($order->id,6,'0',STR_PAD_LEFT) : 'Nueva orden de compra' }}</h1><div class="ergo-toolbar-actions"><a class="ergo-btn-secondary" href="{{ route('productoscomprarproveedores') }}">Volver al listado</a>@if($order)<a class="ergo-btn-primary" href="{{ route('previewordencompra', $order->id) }}" target="_blank" rel="noopener">Vista previa PDF</a>@endif</div></div>
+    @if($message)<p role="status">{{ $message }}</p>@endif
+    <form wire:submit.prevent="save" class="mt-5">
+        <div class="ergo-panel-card grid gap-4 md:grid-cols-2">
+            @if($order)<p>Proveedor: {{ $order->proveedor }}</p><p>Moneda: {{ $order->Monedas->moneda ?? '' }}</p><label>Estado<select wire:model="form.estados_id" class="ergo-field-input w-full">@foreach($states as $state)<option value="{{ $state->id }}">{{ $state->estado }}</option>@endforeach</select></label>
+            @else<label>Proveedor<select class="ergo-field-input w-full" wire:model="form.proveedores_id"><option value="">Selecciona proveedor</option>@foreach($suppliers as $supplier)<option value="{{ $supplier->id }}">{{ $supplier->razon_social }} · {{ $supplier->ruc_dni }}</option>@endforeach</select></label><label>Moneda<select class="ergo-field-input w-full" wire:model="form.moneda_id"><option value="">Selecciona moneda</option>@foreach($currencies as $currency)<option value="{{ $currency->id }}">{{ $currency->moneda }}</option>@endforeach</select></label>
+                <label>Cuenta en la moneda de compra<select class="ergo-field-input w-full" wire:model="form.cuenta_bancaria_id"><option value="">Selecciona cuenta</option>@foreach($accounts as $account)<option value="{{ $account->id }}">{{ $account->banco }} · {{ $account->numero_cuenta }}</option>@endforeach</select>@if($form['proveedores_id'] && $form['moneda_id'] && $accounts->isEmpty())<span>No hay cuentas registradas en esta moneda.</span>@endif</label>
+            @endif
+            <label>Contacto del proveedor<input class="ergo-field-input w-full" wire:model.defer="form.ejecutivo" list="contactos-compra-reactiva" placeholder="Selecciona o escribe el nombre"><datalist id="contactos-compra-reactiva">@foreach($contacts as $contact)<option value="{{ trim($contact->nombres.' '.$contact->apellidos) }}"></option>@endforeach</datalist></label>
+            @foreach(['banco' => 'Banco', 'numero_cuenta' => 'Número de cuenta', 'cci' => 'CCI'] as $field => $label)<label>{{ $label }}<input class="ergo-field-input w-full" wire:model.defer="form.{{ $field }}" @readonly(!$order)></label>@endforeach
+            <label class="md:col-span-2">Observaciones<textarea class="ergo-field-input w-full" wire:model.defer="form.comentario"></textarea></label>
+        </div>
+        <section x-show="pendientes" class="ergo-panel-card mt-5" @if(!$showPending) x-cloak @endif>
+            @if(!$order && $showPending)<h2 class="ergo-panel-title">Productos pendientes</h2><input type="search" class="ergo-field-input w-full" wire:model.debounce.350ms="search" placeholder="Buscar productos pendientes">
+                @foreach($pending->take($limit) as $line)<div class="flex items-center justify-between p-3 border-b" wire:key="opcion-pendiente-{{ $line->id }}"><span>{{ $line->Productos->producto }} · OV {{ $line->orden_venta_id }} · OC cliente {{ $line->OrdenVenta->numero_orden_compra }}</span><button type="button" class="ergo-btn-secondary" wire:click="add({{ $line->id }})">Agregar</button></div>@endforeach
+                @if($pending->count() > $limit)<button type="button" wire:click="loadMore" class="ergo-btn-secondary mt-3">Cargar 100 más</button>@endif
+                <button type="button" @click="pendientes = false" class="ergo-btn-primary mt-3">Continuar con la compra</button>
+            @endif
+        </section>
+        <div class="ergo-table-card mt-5"><div class="ergo-table-scroll"><table class="w-full ergo-table-modern"><thead class="thead-ergo"><tr><th class="ergo-table-cell">Producto / origen</th><th class="ergo-table-cell">Cantidad</th><th class="ergo-table-cell">Costo unitario</th><th class="ergo-table-cell">Acción</th></tr></thead><tbody>
+            @foreach($form['lineas'] as $index => $line)
+                @php $origin = $order ? ($labels[$line['id']]->Origen?->OrdenVenta ?? $labels[$line['id']]->OrdenVenta) : ($labels[$line['id']]->OrdenVenta ?? null); @endphp
+                <tr wire:key="compra-linea-{{ $line['id'] }}"><td class="ergo-table-cell">{{ $labels[$line['id']]->Productos->producto ?? 'Producto no disponible' }}<p class="ergo-page-copy">OV: {{ $origin?->id }} · OC cliente: {{ $origin?->numero_orden_compra }}</p></td>
+                <td class="ergo-table-cell"><input type="number" step="0.001" class="ergo-field-input" wire:model.debounce.400ms="form.lineas.{{ $index }}.cantidad" aria-label="Cantidad" @readonly($order && !$order->Detalles()->exists())></td><td class="ergo-table-cell"><input type="number" step="0.00001" class="ergo-field-input" wire:model.debounce.400ms="form.lineas.{{ $index }}.costo" aria-label="Costo unitario"></td><td class="ergo-table-cell">@unless($order)<button type="button" wire:click="remove({{ $index }})" class="ergo-btn-secondary">Quitar</button>@endunless</td></tr>
+            @endforeach</tbody></table></div></div>
+        <div class="ergo-panel-card mt-5"><p>Subtotal: {{ number_format($subtotal, 2) }}</p><p>IGV: {{ number_format($tax, 2) }}</p><strong>Total: {{ number_format($subtotal + $tax, 2) }}</strong></div>
+        @if($errors->any())<div role="alert" class="text-red-700">@foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
+        <div class="ergo-toolbar-actions mt-5"><button type="submit" class="ergo-btn-primary" wire:loading.attr="disabled">{{ $order ? 'Guardar cambios' : 'Guardar orden' }}</button><a class="ergo-btn-secondary" href="{{ route('productoscomprarproveedores') }}">Cancelar</a><span wire:loading role="status">Actualizando...</span></div>
+    </form>
+    @if($order)<div class="ergo-panel-card mt-5"><h2 class="ergo-panel-title">Historial de seguimiento</h2>@foreach($order->Eventos as $event)<p>{{ $event->created_at->format('d/m/Y H:i') }} · {{ $event->descripcion }}</p>@endforeach</div>@endif
+</div></div>

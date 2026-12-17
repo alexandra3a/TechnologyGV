@@ -34,6 +34,7 @@ use PDF;
 class OrdenVentaController extends Controller
 {
     public function index(Request $request){
+        if (!$request->ajax() && !$request->isMethod('post')) return view('ordenventa.index');
         $query = OrdenVenta::with(['Cotizaciones.Oportunidades.Clientes', 'Estados'])->where('state', 1);
         $term = trim((string) $request->input('search', $request->input('termino', '')));
         if ($term !== '') {
@@ -74,7 +75,7 @@ class OrdenVentaController extends Controller
         $monedas=Monedas::where('state',1)->get();
         $formaspago=FormasPago::where('state',1)->get();
         $estados=Estados::where('state',1)->get();
-        $productos=Productos::where('state',1)->get();
+        $productos=collect();
         $ejecutivas=User::where('tipos_usuarios_id',2)->where('state',1)->get();
         $cotizacionproductos=CotizacionesProductos::where('cotizaciones_id',$orden_venta->cotizaciones_id)->where('state',1)->get();
 
@@ -119,7 +120,8 @@ class OrdenVentaController extends Controller
                 $directory = 'ordenescompras/'.$order->id;
                 $file = $request->file('archivo_orden_compra');
                 $filename = \Illuminate\Support\Str::uuid().'.'.$file->extension();
-                $file->move(public_path($directory), $filename);
+                \Illuminate\Support\Facades\File::ensureDirectoryExists(public_path($directory));
+                \Illuminate\Support\Facades\File::put(public_path($directory.'/'.$filename), $file->get());
                 $savedFile = public_path($directory.'/'.$filename);
                 $order->archivo_orden_compra = $directory.'/'.$filename;
                 $order->numero = str_pad($order->id, 6, '0', STR_PAD_LEFT);

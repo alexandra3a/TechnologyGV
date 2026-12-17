@@ -30,7 +30,7 @@ class Pendientes extends Component
 
     public function render()
     {
-        $this->validate(['search' => ['string', 'max:200']]);
+        \Illuminate\Support\Facades\Validator::make(['search' => $this->search], ['search' => 'string|max:200'])->validate();
         $query = app(PurchaseOrders::class)->pendingQuery($this->search);
         $pendientes = $query->orderBy('id')->paginate(15);
         if ($this->page > $pendientes->lastPage()) {

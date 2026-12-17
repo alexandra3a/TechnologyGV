@@ -28,19 +28,7 @@ use PDF;
 
 class CotizacionesController extends Controller
 {
-    public function index(){
-        
-        $oportunidades = Oportunidades::searchOportunidades('');
-        // $paginacion = $oportunidades->links()->render();
-        $monedas=Monedas::where('state',1)->get();
-        $formaspago=FormasPago::where('state',1)->get();
-        $clientes=Clientes::where('tipos_empresas_id',2)->where('state',1)->get();
-        $contactos=Personas::where('state',1)->get();
-        $cotizaciones=Cotizaciones::where('estados_id',1)->where('state',1)->get();
-        $ejecutivas=User::where('tipos_usuarios_id',2)->where('state',1)->get();
-        $estados=Estados::where('state',1)->get();
-        return view('cotizaciones.index',compact('oportunidades','cotizaciones','clientes','contactos','formaspago','monedas','estados','ejecutivas'));
-    }
+    public function index(){ return view('cotizaciones.index'); }
 
     public function show($id,Request $request){
         $message='Cotización N° '.$id;

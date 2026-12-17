@@ -14,8 +14,7 @@ use PDF;
 class PersonasController extends Controller
 {
     public function index(){
-        $personas = Personas::where('state',1)->where('tipos_empresas_id',2)->get();
-        return view('personas.index')->with('personas',$personas);
+        return view('personas.index');
     }
 
     public function show(Request $request){

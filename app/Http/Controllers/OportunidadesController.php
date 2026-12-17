@@ -58,7 +58,7 @@ class OportunidadesController extends Controller
         $contactos=Personas::where('empresas_id',$oportunidad->clientes_id)->where('state',1)->get();
         $clientes=Clientes::where('tipos_empresas_id',2)->where('state',1)->get();
         $cotizaciones=Cotizaciones::where('oportunidades_id',$request->id)->where('state',1)->get();
-        $productos=Productos::where('state',1)->get();
+        $productos=collect();
         $formaspago=FormasPago::where('state',1)->get();
         $ejecutivas=User::where('tipos_usuarios_id',2)->where('state',1)->get();
 
