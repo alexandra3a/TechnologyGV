@@ -23,18 +23,18 @@
         var method = (settings.type || settings.method || 'GET').toUpperCase();
         var data = settings.data || {};
 
-        function failure(status, body, error) {
-            if (cancelled) return;
-            xhr.status = status;
-            xhr.responseJSON = body;
-            xhr.responseText = JSON.stringify(body || {});
-            if (settings.error) settings.error.call(context, xhr, 'error', error);
-            else if (settings.success && window.toastr) {
-                window.toastr.error((body && body.message) || 'No se pudo completar la operación.');
-            }
-            deferred.rejectWith(context, [xhr, 'error', error]);
-            if (settings.complete) settings.complete.call(context, xhr, 'error');
-        }
+        // function failure(status, body, error) {
+        //     if (cancelled) return;
+        //     xhr.status = status;
+        //     xhr.responseJSON = body;
+        //     xhr.responseText = JSON.stringify(body || {});
+        //     if (settings.error) settings.error.call(context, xhr, 'error', error);
+        //     else if (settings.success && window.toastr) {
+        //         window.toastr.error((body && body.message) || 'No se pudo completar la operación.');
+        //     }
+        //     deferred.rejectWith(context, [xhr, 'error', error]);
+        //     if (settings.complete) settings.complete.call(context, xhr, 'error');
+        // }
 
         function send(payload) {
             if (cancelled) return;
