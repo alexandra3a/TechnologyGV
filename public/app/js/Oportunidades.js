@@ -67,7 +67,7 @@
         var contactos_id=$('#contactos_id').val();
         var descripcion=$('#descripcion').val();
         var monedas_id=$('#monedas_id').val();
-        $.ajax({
+        ($.technologyRequest || $.ajax)({
             type: "post",
             url: "/storeOportunidad",
             data: {
@@ -104,7 +104,7 @@
 
     //LISTAR
     function listarClientes(){
-        $.ajax({
+        ($.technologyRequest || $.ajax)({
             type: "post",
             url: "/listCliente",
             data: {
@@ -136,7 +136,7 @@
     }
 
     function listarContactos(clientes_id){
-        $.ajax({
+        ($.technologyRequest || $.ajax)({
             type: "post",
             url: "/listPersona",
             data: {
@@ -155,7 +155,7 @@
     }
 
     function xlistarContactos(clientes_id){
-        $.ajax({
+        ($.technologyRequest || $.ajax)({
             type: "post",
             url: "/listPersona",
             data: {
@@ -174,7 +174,7 @@
     }
 
     function listarMonedas(){
-        $.ajax({
+        ($.technologyRequest || $.ajax)({
             type: "post",
             url: "/listMoneda",
             data: {
@@ -198,7 +198,7 @@
         var contactos_id=$("#xcontactos_id").val();
         var descripcion=$("#xdescripcion").val();
         var monedas_id=$("#xmonedas_id").val();
-        $.ajax({
+        ($.technologyRequest || $.ajax)({
             type: "post",
             url: "/updateOportunidad",
             data: {
@@ -242,9 +242,9 @@
                         var correo = $('#correo').val();
                         var celular = $('#celular').val();
                         var telefono = $('#telefono').val();
-                        $.ajax({
+                        ($.technologyRequest || $.ajax)({
                             type: "post",
-                            url: "/updatePerson",
+                            url: "/updatePersona",
                             data: {
                                 '_token': $('input[name=_token]').val(),
                                 'id': id,
@@ -300,7 +300,7 @@
                     text: 'Aceptar',
                     btnClass: 'btn-red',
                     action: function () {
-                        $.ajax({
+                        ($.technologyRequest || $.ajax)({
                             type: "post",
                             url: "/deleteOportunidad",
                             data: {

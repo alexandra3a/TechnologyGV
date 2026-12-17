@@ -100,6 +100,42 @@ class ModuleListingsTest extends TestCase
         $this->assertSame(2, $beyondLast['page']);
     }
 
+    /** @dataProvider modules */
+    public function test_components_keep_the_existing_catalog_views_and_filter_all_pages($controller, $table, $field, $type): void
+    {
+        config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:']);
+        DB::purge('sqlite');
+        Schema::create($table, function (Blueprint $schema) {
+            $schema->id();
+            foreach (['razon_social', 'ruc_dni', 'direccion', 'correo', 'celular', 'telefono',
+                'producto', 'numero_parte', 'descripcion', 'marca', 'unidad_medida', 'abreviatura'] as $column) $schema->string($column)->nullable();
+            $schema->integer('state')->default(1);
+            $schema->integer('tipos_empresas_id')->nullable();
+            $schema->integer('created_by')->nullable(); $schema->integer('updated_by')->nullable(); $schema->timestamps();
+        });
+        if ($table === 'productos') Schema::create('marcas', fn (Blueprint $t) => [$t->id(), $t->integer('state')]);
+        if ($type === 1) Schema::create('monedas', fn (Blueprint $t) => [$t->id(), $t->string('moneda'), $t->integer('state')]);
+        for ($i = 1; $i <= 12; $i++) DB::table($table)->insert([$field => 'Coincide '.$i, 'tipos_empresas_id' => $type]);
+        DB::table($table)->insert([$field => 'Inactivo', 'state' => 0, 'tipos_empresas_id' => $type]);
+        $user = new User(['name' => 'Prueba', 'email' => 'test@example.test']); $user->id = 1;
+        $this->actingAs($user);
+        $alias = strtolower(str_replace('Controller', '', class_basename($controller)));
+        $component = \Livewire\Livewire::test('modules.'.$alias)
+            ->assertSee('Coincide 12')->assertDontSee('Inactivo')
+            ->call('gotoPage', 2)->assertSee('Coincide 1')->assertDontSee('Coincide 12')
+            ->set('search', 'Coincide 12')->assertSet('page', 1)->assertSee('Coincide 12')->assertDontSee('Coincide 11')
+            ->call('clearSearch')->assertSee('Coincide 11');
+        if ($table === 'marcas') {
+            $component->call('operate', 'POST', '/storeMarca', ['marca' => 'Creada con Livewire', 'descripcion' => 'Descripción']);
+            $record = DB::table($table)->where('marca', 'Creada con Livewire')->first();
+            $this->assertNotNull($record);
+            $component->call('operate', 'POST', '/updateMarca', ['id' => $record->id, 'marca' => 'Actualizada', 'descripcion' => 'Descripción']);
+            $this->assertDatabaseHas($table, ['id' => $record->id, 'marca' => 'Actualizada']);
+            $component->call('operate', 'POST', '/deleteMarca', ['id' => $record->id]);
+            $this->assertDatabaseMissing($table, ['id' => $record->id]);
+        }
+    }
+
     private function listing(string $controller, array $parameters): array
     {
         $request = Request::create('/listado', 'GET', $parameters, [], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);

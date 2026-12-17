@@ -115,75 +115,23 @@ class CotizacionesController extends Controller
         return response()->json(['message'=>$message, 'error'=>$error, 'cotizacion'=>$cotizacion, 'oportunidad'=>$oportunidad, 'cotizaciones'=>$cotizaciones, 'oportunidades'=>$oportunidades, 'state'=>$state]);
 	}
 
-    public function copy(Request $request){
-        $message='La cotizacion fue copiada con éxito!!';
-        $error='Error al copiar cotizacion...';
-        
-        $secuencia = Secuencia::find(1);
-        $ultimo_id=$secuencia->secuencia;
-        $op=Oportunidades::find($request->oportunidades_id);
-        $oportunidad = new Oportunidades;  
-        $oportunidad->descripcion = $op->descripcion;
-        $clientes_id = $op->clientes_id;
-        if (strpos($clientes_id, "-")==true) {
-            $cliente = explode("-", $clientes_id);
-            $clientes_id =$cliente[0];
+    public function copy(Request $request)
+    {
+        $data = $request->validate(['cotizaciones_id' => ['required', 'integer', 'min:1'],
+            'oportunidades_id' => ['sometimes', 'nullable', 'integer'], 'header' => ['sometimes', 'array'], 'lineas' => ['sometimes', 'array']]);
+        $copies = app(\App\Services\QuotationCopies::class);
+        $source = $copies->source($data['cotizaciones_id']);
+        if (!empty($data['oportunidades_id']) && (int) $data['oportunidades_id'] !== (int) $source->oportunidades_id) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['cotizaciones_id' => 'La cotización no pertenece a la oportunidad indicada.']);
         }
-        $oportunidad->clientes_id = $clientes_id;
-        $contactos_id = $op->contactos_id;
-        if (strpos($contactos_id, "-")==true) {
-            $contacto = explode("-", $contactos_id);
-            $contactos_id =$contacto[0];
+        if (!$request->has('lineas')) {
+            return response()->json(['state' => 1, 'draft' => $copies->snapshot($source->id),
+                'url' => route('cotizaciones.copy', $source->id)]);
         }
-        $oportunidad->contactos_id = $contactos_id;
-        $oportunidad->formas_pago_id = $op->formas_pago_id;
-        $oportunidad->monedas_id = $op->monedas_id;
-        $oportunidad->estados_id = 1;
-        $oportunidad->numero = "OP-".str_pad($ultimo_id,6,"0");
-        $oportunidad->secuencia = $ultimo_id;
-        $oportunidad->state = 1;
-        $oportunidad->ejecutiva_ventas_id = $op->ejecutiva_ventas_id;
-        $oportunidad->created_by = Auth::user()->id;
-        //$oportunidad->created_at = Carbon::now();
-        $oportunidad->save();
-        $cot=Cotizaciones::find($request->cotizaciones_id);
-        $cotizacion= new Cotizaciones;
-        $cotizacion->oportunidades_id = $oportunidad->id;
-        $cotizacion->descripcion = $oportunidad->descripcion;
-        $cotizacion->tiempos_validez_id = 1;
-        $cotizacion->estados_id = 1;
-        $cotizacion->numero = "CT-".str_pad($ultimo_id,6,"0");
-        $cotizacion->secuencia = $ultimo_id;
-        $cotizacion->state = 1;
-        $cotizacion->created_by = Auth::user()->id;
-        //$cotizacion->created_at = Carbon::now();
-        $cotizacion->save();
-        $secuencia->secuencia = $ultimo_id + 1;
-        $secuencia->save();
-
-        //Agregar productos a la cotización
-        $productos = CotizacionesProductos::where('cotizaciones_id',$request->cotizaciones_id)->get();
-        if($productos){
-            foreach ($productos as $prod) {
-                $cotizacionproducto = new CotizacionesProductos;
-                $cotizacionproducto->cotizaciones_id = $cotizacion->id;
-                $cotizacionproducto->productos_id = $prod->productos_id;
-                $cotizacionproducto->descripcion_producto = $prod->descripcion_producto;
-                $cotizacionproducto->state = 1;
-                $cotizacionproducto->created_by = Auth::user()->id;
-                //$cotizacionproducto->created_at = Carbon::now();
-                $cotizacionproducto->save();
-            }
-        }
-
-        $cotizaciones=Cotizaciones::where('state',1)->get();
-        $oportunidades = Oportunidades::getOportunidades();
-        // $oportunidades = collect($oportunidades);
-        $state=1;
-        
-        return response()->json(['message'=>$message, 'error'=>$error, 'cotizacion'=>$cotizacion, 'oportunidad'=>$oportunidad, 'cotizaciones'=>$cotizaciones, 'oportunidades'=>$oportunidades, 'state'=>$state]);
-	}
-
+        $quote = $copies->save($source->id, $data['header'] ?? [], $data['lineas']);
+        return response()->json(['state' => 1, 'message' => 'La nueva cotización fue registrada.',
+            'cotizacion' => $quote, 'url' => url('/detalleCotizacion/'.$quote->oportunidades_id).'?cotizacion_id='.$quote->id], 201);
+    }
     public function add(Request $request){
         $message='La cotizacion fue registrada con éxito!!';
         $error='Error al registrar cotizacion...';
@@ -208,6 +156,8 @@ class CotizacionesController extends Controller
 	}
 
 	public function update(Request $request){
+        $request->validate(['cotizaciones_id' => 'required|integer', 'oportunidades_id' => 'required|integer']);
+        Cotizaciones::where('oportunidades_id', $request->oportunidades_id)->where('state', 1)->findOrFail($request->cotizaciones_id);
         $message='La oportunidad fue actualiza con éxito!!';
         $error='Error al actualizar oportunidad...';
 

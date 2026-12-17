@@ -85,6 +85,105 @@ class OrdersTest extends TestCase
         $this->actingAs($user);
     }
 
+    public function test_livewire_purchase_action_reuses_validation_and_reserves_only_the_selected_quantity(): void
+    {
+        $component = \Livewire\Livewire::test('modules.ordencompra')
+            ->call('operate', 'POST', '/storeOrdenCompra', $this->payload(4));
+        $this->assertDatabaseHas('orden_compra_detalles', ['orden_venta_producto_id' => 1, 'cantidad' => 4]);
+        $component->call('operate', 'POST', '/storeOrdenCompra', $this->payload(7));
+        $this->assertSame(1, DB::table('orden_compra_detalles')->count());
+        $component->call('operate', 'POST', '/storeOrdenCompra', ['proveedores_id' => 999]);
+        $this->assertSame(2, DB::table('orden_compra')->count());
+    }
+
+    public function test_livewire_purchase_edit_resolves_the_order_route_for_form_request_validation(): void
+    {
+        $id = $this->postJson('/storeOrdenCompra', $this->payload(4))->assertCreated()->json('id');
+        $line = DB::table('orden_compra_detalles')->where('orden_compra_id', $id)->first();
+        \Livewire\Livewire::test('modules.ordencompra', ['mode' => 'detail', 'recordId' => $id])
+            ->assertSee('Historial de seguimiento')
+            ->call('operate', 'POST', '/OrdenCompra/'.$id, [
+                'estados_id' => 2, 'lineas' => [['id' => $line->id, 'cantidad' => 3, 'costo' => 12]],
+            ]);
+        $this->assertDatabaseHas('orden_compra', ['id' => $id, 'estados_id' => 2]);
+        $this->assertDatabaseHas('orden_compra_detalles', ['id' => $line->id, 'cantidad' => 3, 'costo_compra' => 12]);
+    }
+
+    public function test_livewire_supplier_validation_and_bank_accounts_use_existing_business_rules(): void
+    {
+        $component = \Livewire\Livewire::test('modules.proveedores');
+        $component->call('operate', 'POST', '/storeProveedor', ['razon_social' => 'Incompleto']);
+        $this->assertSame(3, DB::table('empresas')->count());
+        $component->call('operate', 'POST', '/storeProveedor', [
+            'razon_social' => 'Proveedor Livewire', 'ruc_dni' => '20123456789', 'cuentas' => [
+                ['moneda_id' => 1, 'banco' => 'BCP', 'numero_cuenta' => '12345', 'cci' => '12345678901234567890'],
+            ],
+        ]);
+        $this->assertDatabaseHas('empresas', ['razon_social' => 'Proveedor Livewire', 'tipos_empresas_id' => 1]);
+        $this->assertDatabaseHas('proveedores_cuentas', ['banco' => 'BCP', 'moneda_id' => 1, 'numero_cuenta' => '12345']);
+    }
+
+    public function test_livewire_sales_component_accepts_customer_po_upload_and_blocks_duplicates(): void
+    {
+        $payload = $this->customerPurchaseOrderPayload();
+        $file = $payload['archivo_orden_compra'];
+        unset($payload['archivo_orden_compra']);
+        $component = \Livewire\Livewire::test('modules.ordencompra')
+            ->set('customerOrderFile', $file)
+            ->call('operate', 'POST', '/storeOrdenVenta', $payload);
+        $sale = DB::table('orden_venta')->where('cotizaciones_id', 21)->first();
+        $this->assertNotNull($sale);
+        $this->assertFileExists(public_path($sale->archivo_orden_compra));
+        try {
+            $component->set('customerOrderFile', $file)->call('operate', 'POST', '/storeOrdenVenta', $payload);
+            $this->assertSame(1, DB::table('orden_venta')->where('cotizaciones_id', 21)->count());
+        } finally {
+            \Illuminate\Support\Facades\File::deleteDirectory(public_path('ordenescompras/'.$sale->id));
+        }
+    }
+
+    public function test_livewire_purchase_filter_and_pagination_keep_original_table_and_reset_after_search(): void
+    {
+        for ($i = 100; $i < 112; $i++) DB::table('orden_compra')->insert(['id' => $i, 'proveedor' => 'Proveedor Uno', 'ruc' => '20100000001', 'proveedores_id' => 1, 'numero_cuenta' => '', 'moneda_id' => 1]);
+        \Livewire\Livewire::test('modules.ordencompra')
+            ->assertSee('ergo-table-modern', false)
+            ->set('filters.proveedor_id', '1')->call('gotoPage', 2)
+            ->assertSee('Proveedor histórico')->assertSet('page', 2)
+            ->set('search', 'sin coincidencias')->assertSet('page', 1)
+            ->assertDontSee('Proveedor histórico')->call('clearSearch')->assertSee('Proveedor Uno');
+    }
+
+    public function test_livewire_operations_cannot_dispatch_unrelated_application_routes(): void
+    {
+        \Livewire\Livewire::test('modules.ordencompra')->call('operate', 'GET', '/')->assertStatus(404);
+    }
+
+    public function test_livewire_commercial_lists_and_quotation_line_actions_keep_the_existing_views(): void
+    {
+        Schema::table('oportunidades', function (Blueprint $t) {
+            $t->integer('state')->default(1); $t->integer('contactos_id')->nullable();
+            foreach (['monto_total', 'monto_subtotal', 'monto_igv'] as $column) $t->decimal($column)->default(0);
+        });
+        Schema::table('personas', function (Blueprint $t) { $t->string('celular')->nullable(); $t->string('correo')->nullable(); });
+        Schema::table('users', function (Blueprint $t) { $t->integer('state')->default(1); $t->integer('tipos_usuarios_id')->default(2); });
+        Schema::create('formas_pago', function (Blueprint $t) { $t->id(); $t->string('forma_pago'); $t->string('abreviatura'); $t->integer('state')->default(1); });
+        Schema::table('cotizaciones_productos', function (Blueprint $t) {
+            $t->decimal('importe_igv')->default(0); $t->decimal('importe_total')->default(0); $t->integer('created_by')->nullable();
+        });
+        foreach (['oportunidades', 'cotizaciones', 'ordenventa'] as $module) {
+            $visible = $module === 'ordenventa' ? 'VEN-001' : 'Equipos de oficina';
+            \Livewire\Livewire::test('modules.'.$module)->assertSee('ergo-table-modern', false)
+                ->set('search', 'Equipos de oficina')->assertSee($visible)
+                ->set('search', 'Sin coincidencias')->assertDontSee($visible)
+                ->call('clearSearch')->assertSee($visible);
+        }
+        \Livewire\Livewire::test('modules.cotizaciones')->call('operate', 'POST', '/updateCotizacionProducto', [
+            'cotizacionesproducto_id' => 1, 'cotizaciones_id' => 20,
+            'stock' => 'STOCK', 'cantidad' => 2, 'costo' => 15, 'margen' => 20, 'proveedores_id' => 2,
+        ]);
+        $this->assertDatabaseHas('cotizaciones_productos', ['id' => 1, 'cantidad' => 2, 'costo' => 15, 'proveedores_id' => 2]);
+    }
+
     private function payload($quantity = 4, $cost = 10, $supplier = 1): array
     {
         return ['proveedores_id' => $supplier, 'moneda_id' => 1, 'ejecutivo' => 'Contacto',

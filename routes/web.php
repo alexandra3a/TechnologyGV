@@ -88,6 +88,10 @@ Route::middleware(['auth:sanctum', 'verified'])->group(function () use($namespac
     Route::get('/detalleOportunidad/{id}', $namespace.'OportunidadesController@show')->name('showoportunidad');
 
     //COTIZACIONES
+    Route::get('/Cotizaciones/copiar/{sourceId}', function ($sourceId) {
+        app(\App\Services\QuotationCopies::class)->source((int) $sourceId);
+        return view('cotizaciones.copy', compact('sourceId'));
+    })->whereNumber('sourceId')->name('cotizaciones.copy');
     Route::match(['GET', 'POST'],'/Cotizaciones', $namespace.'CotizacionesController@index')->name('cotizaciones');
     Route::get('/detalleCotizacion/{id}', $namespace.'CotizacionesController@show')->name('showCotizacion');
     Route::post('/storeCotizacion', $namespace.'CotizacionesController@store')->name('storecotizacion');

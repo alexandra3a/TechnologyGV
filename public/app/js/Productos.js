@@ -80,7 +80,7 @@ function productoPayload() {
 }
 
 function productoRequest(url, data, successMessage) {
-    $.ajax({
+    ($.technologyRequest || $.ajax)({
         type: 'post',
         url: url,
         data: data,
@@ -125,7 +125,7 @@ function nuevoProducto() {
 }
 
 function mostrarProducto(id) {
-    $.ajax({
+    ($.technologyRequest || $.ajax)({
         type: 'post',
         url: '/showProducto',
         data: {
@@ -146,7 +146,7 @@ function mostrarProducto(id) {
 }
 
 function actualizarProducto(id) {
-    $.ajax({
+    ($.technologyRequest || $.ajax)({
         type: 'post',
         url: '/showProducto',
         data: {

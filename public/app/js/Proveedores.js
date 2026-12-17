@@ -53,7 +53,7 @@
                 });
                 if (!data.cuentas.length) { $form.find('.supplier-errors').text('Registra al menos una cuenta bancaria.'); return false; }
                 saving = true; dialog.$$save.prop('disabled', true);
-                $.ajax({ type: 'POST', url: supplier.id ? '/updateProveedor' : '/storeProveedor', dataType: 'json', data: data })
+                ($.technologyRequest || $.ajax)({ type: 'POST', url: supplier.id ? '/updateProveedor' : '/storeProveedor', dataType: 'json', data: data })
                     .done(function (response) { toastr.success(response.message); dialog.close(); })
                     .fail(function (xhr) {
                         var response = xhr.responseJSON || {};
@@ -68,7 +68,7 @@
         });
     }
     function load(id, readonly) {
-        $.post('/showProveedor', { _token: csrf(), id: id }).done(function (response) { modal(response.proveedor, readonly); })
+        ($.technologyPost || $.post)('/showProveedor', { _token: csrf(), id: id }).done(function (response) { modal(response.proveedor, readonly); })
             .fail(function () { toastr.error('No se pudo cargar el proveedor.'); });
     }
     window.nuevoProveedor = function () { modal({}, false); };
@@ -77,7 +77,7 @@
     window.eliminarProveedor = function (id) {
         $.confirm({ title: 'Eliminar proveedor', content: '¿Deseas eliminar este proveedor?', buttons: {
             cancel: { text: 'Cancelar' }, confirm: { text: 'Eliminar', action: function () {
-                $.post('/deleteProveedor', { _token: csrf(), id: id }).done(function (response) { toastr.success(response.message); })
+                ($.technologyPost || $.post)('/deleteProveedor', { _token: csrf(), id: id }).done(function (response) { toastr.success(response.message); })
                     .fail(function () { toastr.error('No se pudo eliminar el proveedor.'); });
             } }
         } });

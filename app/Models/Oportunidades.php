@@ -36,6 +36,11 @@ class Oportunidades extends Model
       return $this->belongsTo(Cotizaciones::class,'id','oportunidades_id');
     }
 
+    public function CotizacionesActivas()
+    {
+        return $this->hasMany(Cotizaciones::class, 'oportunidades_id', 'id')->where('state', 1)->orderByDesc('id');
+    }
+
     public function Clientes(){
       return $this->belongsTo(Clientes::class,'clientes_id','id');
     }
@@ -92,21 +97,23 @@ class Oportunidades extends Model
     public static function searchOportunidades($termino)
     {
         $termino = trim((string) $termino);
+        $operator = (new static)->getConnection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
 
         return self::with([
                 'Clientes:id,razon_social,ruc_dni,direccion',
                 'Contactos:id,nombres,apellidos,celular,correo',
                 'Monedas:id,moneda',
                 'Estados:id,estado,color',
-                'Cotizaciones:id,oportunidades_id'
+                'Cotizaciones:id,oportunidades_id',
+                'CotizacionesActivas:id,oportunidades_id'
             ])
             ->where('state', 1)
-            ->where(function ($query) use ($termino) {
+            ->where(function ($query) use ($termino, $operator) {
                 if ($termino !== '') {
-                    $query->where('descripcion', 'ilike', "%$termino%")
-                        ->orWhereHas('Clientes', function ($q) use ($termino) {
-                            $q->where('razon_social', 'ilike', "%$termino%")
-                              ->orWhere('ruc_dni', 'ilike', "%$termino%");
+                    $query->where('descripcion', $operator, "%$termino%")
+                        ->orWhereHas('Clientes', function ($q) use ($termino, $operator) {
+                            $q->where('razon_social', $operator, "%$termino%")
+                              ->orWhere('ruc_dni', $operator, "%$termino%");
                         });
 
                     if (ctype_digit($termino)) {

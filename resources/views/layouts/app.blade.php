@@ -61,15 +61,6 @@
         
         <!-- jquery propios -->
         <script src="{{ asset('/app/js/functionErgo.js') }}"></script>
-        <script src="{{ asset('/app/js/UnidadesMedidas.js') }}"></script>
-        <script src="{{ asset('/app/js/Marcas.js') }}"></script>
-        <script src="{{ asset('/app/js/Productos.js') }}?v={{ filemtime(public_path('app/js/Productos.js')) }}"></script>
-        <script src="{{ asset('/app/js/Clientes.js') }}?v={{ filemtime(public_path('app/js/Clientes.js')) }}" ></script>
-        <script src="{{ asset('/app/js/Personas.js') }}" ></script>
-        <script src="{{ asset('/app/js/Proveedores.js') }}?v={{ filemtime(public_path('app/js/Proveedores.js')) }}" ></script>
-        <script src="{{ asset('/app/js/Oportunidades.js') }}?v={{ filemtime(public_path('app/js/Oportunidades.js')) }}" ></script>
-        <script src="{{ asset('/app/js/Cotizaciones.js') }}?v={{ filemtime(public_path('app/js/Cotizaciones.js')) }}" ></script>
-        <script src="{{ asset('/app/js/OrdenCompra.js') }}?v={{ filemtime(public_path('app/js/OrdenCompra.js')) }}" ></script>
         
         
         <!-- Tippy js -->
@@ -165,10 +156,20 @@
         @stack('modals')
 
         @livewireScripts
-
-        <script src="{{ asset('/app/js/ModuleListings.js') }}?v={{ filemtime(public_path('app/js/ModuleListings.js')) }}"></script>
         <script src="{{ asset('/js/app.js') }}"></script>
         <script src="{{ asset('/js/all.js') }}"></script>
+        <script src="{{ asset('/app/js/LivewireModules.js') }}?v={{ filemtime(public_path('app/js/LivewireModules.js')) }}"></script>
+        <script src="{{ asset('/app/js/UnidadesMedidas.js') }}?v={{ filemtime(public_path('app/js/UnidadesMedidas.js')) }}"></script>
+        <script src="{{ asset('/app/js/Marcas.js') }}?v={{ filemtime(public_path('app/js/Marcas.js')) }}"></script>
+        <script src="{{ asset('/app/js/Productos.js') }}?v={{ filemtime(public_path('app/js/Productos.js')) }}"></script>
+        <script src="{{ asset('/app/js/Clientes.js') }}?v={{ filemtime(public_path('app/js/Clientes.js')) }}" ></script>
+        <script src="{{ asset('/app/js/Personas.js') }}?v={{ filemtime(public_path('app/js/Personas.js')) }}" ></script>
+        <script src="{{ asset('/app/js/Proveedores.js') }}?v={{ filemtime(public_path('app/js/Proveedores.js')) }}" ></script>
+        <script src="{{ asset('/app/js/Oportunidades.js') }}?v={{ filemtime(public_path('app/js/Oportunidades.js')) }}" ></script>
+        <script src="{{ asset('/app/js/Cotizaciones.js') }}?v={{ filemtime(public_path('app/js/Cotizaciones.js')) }}" ></script>
+        <script src="{{ asset('/app/js/OrdenCompra.js') }}?v={{ filemtime(public_path('app/js/OrdenCompra.js')) }}" ></script>
+        <script src="{{ asset('/app/js/ModuleListings.js') }}?v={{ filemtime(public_path('app/js/ModuleListings.js')) }}"></script>
+
         <script defer>
             function app() {
                 return{

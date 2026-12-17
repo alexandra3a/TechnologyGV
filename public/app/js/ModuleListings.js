@@ -15,6 +15,14 @@
 
     listings.forEach(function (config) {
         var module = config[0];
+        if (document.querySelector('[data-livewire-module="' + module + '"]')) {
+            window['buscar' + config[2]] = function () {
+                var element = document.querySelector('[data-livewire-module="' + module + '"]');
+                var wire = window.Livewire.find(element.getAttribute('wire:id'));
+                wire.set('search', ($('#buscador' + config[1]).val() || '').trim());
+            };
+            return;
+        }
         var input = '#buscador' + config[1];
         var pagination = '#paginacion' + module;
         var table = module === 'OrdenVenta' ? '#listaOrdenVenta' : '#tabla' + module;

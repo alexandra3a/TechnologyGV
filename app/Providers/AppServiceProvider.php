@@ -25,6 +25,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot()
     {
         View::share('appUrl', config('app.url'));
+        foreach (['Marcas', 'UnidadesMedidas', 'Productos', 'Clientes', 'Proveedores', 'Oportunidades', 'Cotizaciones', 'OrdenVenta', 'OrdenCompra'] as $module) {
+            \Livewire\Livewire::component('modules.'.strtolower($module), 'App\\Http\\Livewire\\Modules\\'.$module);
+        }
         
         /*$this->app->bind('', function(){
         	return base_path().'/../public_html/TechnologyGV/';

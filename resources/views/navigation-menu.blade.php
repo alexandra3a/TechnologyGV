@@ -228,13 +228,13 @@
                                 {{ __('Orden Venta') }}
                             </x-jet-dropdown-link>
                             <div class="border-t border-gray-100"></div>
-                            {{-- <x-jet-dropdown-link href="{{ route('ordencompra') }}">
+                            <x-jet-dropdown-link href="{{ route('ordencompra') }}">
                                 {{ __('Orden Compra') }}
-                            </x-jet-dropdown-link> --}}
+                            </x-jet-dropdown-link>
                             <div class="border-t border-gray-100"></div>
-                            {{-- <x-jet-dropdown-link href="{{ route('productoscomprarproveedores') }}">
+                            <x-jet-dropdown-link href="{{ route('productoscomprarproveedores') }}">
                                 {{ __('Productos por Comprar') }}
-                            </x-jet-dropdown-link> --}}
+                            </x-jet-dropdown-link>
                             @if(Auth::user()->TipoUsuario->tipo == "Administradora")
                             <div class="border-t border-gray-100"></div>
                             <x-jet-dropdown-link href="{{ route('oportunidades') }}">

@@ -98,7 +98,7 @@ function clientePayload() {
 }
 
 function clienteRequest(url, data, successMessage) {
-    $.ajax({
+    ($.technologyRequest || $.ajax)({
         type: 'post',
         url: url,
         data: data,
@@ -141,7 +141,7 @@ function nuevoCliente() {
 }
 
 function mostrarCliente(id) {
-    $.ajax({
+    ($.technologyRequest || $.ajax)({
         type: 'post',
         url: '/showCliente',
         data: {
@@ -162,7 +162,7 @@ function mostrarCliente(id) {
 }
 
 function mostrarContactos(clientes_id) {
-    $.ajax({
+    ($.technologyRequest || $.ajax)({
         type: 'post',
         url: '/listPersona',
         data: {
@@ -204,7 +204,7 @@ function mostrarContactos(clientes_id) {
 }
 
 function editarContactoCliente(personaId, clienteId) {
-    $.ajax({
+    ($.technologyRequest || $.ajax)({
         type: 'post',
         url: '/showPersona',
         data: {
@@ -259,7 +259,7 @@ function editarContactoCliente(personaId, clienteId) {
                         text: 'Actualizar',
                         btnClass: 'btn-blue',
                         action: function () {
-                            $.ajax({
+                            ($.technologyRequest || $.ajax)({
                                 type: 'post',
                                 url: '/updatePersona',
                                 data: {
@@ -299,7 +299,7 @@ function editarContactoCliente(personaId, clienteId) {
 }
 
 function actualizarCliente(id) {
-    $.ajax({
+    ($.technologyRequest || $.ajax)({
         type: 'post',
         url: '/showCliente',
         data: {

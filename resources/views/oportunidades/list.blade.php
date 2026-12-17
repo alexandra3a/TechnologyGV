@@ -37,7 +37,7 @@
                     </div>
 
                     <div class="ergo-table-scroll">
-                        <div id="tablaOportunidades">@include('oportunidades.table-listing')</div><div id="paginacionOportunidades" class="px-4 py-4">{{ $oportunidades->links() }}</div>
+                        <div id="tablaOportunidades">@include('oportunidades.table-listing')</div><div id="paginacionOportunidades" class="px-4 py-4">{{ $oportunidades->links('pagination::tailwind') }}</div>
                     </div>
                 </div>
             </div>

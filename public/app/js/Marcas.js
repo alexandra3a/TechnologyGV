@@ -40,7 +40,7 @@
                     action: function () {
                         var marca = $('#marca').val();
                         var descripcion = $('#descripcion_marca').val();
-                        $.ajax({
+                        ($.technologyRequest || $.ajax)({
                             type: "post",
                             url: "/storeMarca",
                             data: {
@@ -80,7 +80,7 @@
 
     //MOSTRAR
     function mostrarMarca(id){
-        $.ajax({
+        ($.technologyRequest || $.ajax)({
             type: "post",
             url: "/showMarca",
             data: {
@@ -113,7 +113,7 @@
 
     //EDITAR
     function actualizarMarca(id) {
-        $.ajax({
+        ($.technologyRequest || $.ajax)({
             type: "post",
             url: "/showMarca",
             data: {
@@ -144,7 +144,7 @@
                         var id = $('#marca_id').val();
                         var marca = $('#marca').val();
                         var descripcion = $('#descripcion_marca').val();
-                        $.ajax({
+                        ($.technologyRequest || $.ajax)({
                             type: "post",
                             url: "/updateMarca",
                             data: {
@@ -197,7 +197,7 @@
                     text: 'Aceptar',
                     btnClass: 'btn-red',
                     action: function () {
-                        $.ajax({
+                        ($.technologyRequest || $.ajax)({
                             type: "post",
                             url: "/deleteMarca",
                             data: {

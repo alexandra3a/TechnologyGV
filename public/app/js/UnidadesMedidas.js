@@ -40,7 +40,7 @@
                     action: function () {
                         var unidad_medida = $('#unidad_medida').val();
                         var abreviatura = $('#abreviatura').val();
-                        $.ajax({
+                        ($.technologyRequest || $.ajax)({
                             type: "post",
                             url: "/storeUnidadMedida",
                             data: {
@@ -80,7 +80,7 @@
 
     //MOSTRAR
     function mostrarUnidadMedida(id){
-        $.ajax({
+        ($.technologyRequest || $.ajax)({
             type: "post",
             url: "/showUnidadMedida",
             data: {
@@ -113,7 +113,7 @@
 
     //EDITAR
     function actualizarUnidadMedida(id) {
-        $.ajax({
+        ($.technologyRequest || $.ajax)({
             type: "post",
             url: "/showUnidadMedida",
             data: {
@@ -144,7 +144,7 @@
                         var id = $('#unidadmedida_id').val();
                         var unidad_medida = $('#unidad_medida').val();
                         var abreviatura = $('#abreviatura').val();
-                        $.ajax({
+                        ($.technologyRequest || $.ajax)({
                             type: "post",
                             url: "/updateUnidadMedida",
                             data: {
@@ -197,7 +197,7 @@
                     text: 'Aceptar',
                     btnClass: 'btn-red',
                     action: function () {
-                        $.ajax({
+                        ($.technologyRequest || $.ajax)({
                             type: "post",
                             url: "/deleteUnidadMedida",
                             data: {

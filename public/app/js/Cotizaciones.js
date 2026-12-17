@@ -6,6 +6,9 @@
         $('#productos_id').filter('select').select2({
             minimumInputLength: 2,
             ajax: {
+                transport: function (settings, success, failure) {
+                    return ($.technologyRequest || $.ajax)(settings).then(success, failure);
+                },
                 url: '/searchProducto',
                 type: 'POST',
                 dataType: 'json',
@@ -301,7 +304,7 @@
             return;
         }
 
-        $.ajax({
+        ($.technologyRequest || $.ajax)({
             type: 'post',
             url: '/storeCliente',
             data: payload,
@@ -395,7 +398,7 @@
             return;
         }
 
-        $.ajax({
+        ($.technologyRequest || $.ajax)({
             type: 'post',
             url: '/storePersona',
             data: payload,
@@ -476,7 +479,7 @@
             return;
         }
 
-        $.ajax({
+        ($.technologyRequest || $.ajax)({
             type: 'post',
             url: '/storeProducto',
             data: payload,
@@ -556,7 +559,7 @@
             return;
         }
 
-        $.ajax({
+        ($.technologyRequest || $.ajax)({
             type: "post",
             url: "/listPersona",
             data: {
@@ -613,7 +616,7 @@
             var descripcion = safeAttrValue(cotizacionproducto.descripcion_producto || '');
             var i = index;
 
-            return '<tr class="ergo-border-top-width tr-ergo ergo-hover-row" id="cotizacionproducto'+cotizacionproducto.id+'">'+
+            return '<tr class="ergo-border-top-width tr-ergo ergo-hover-row" id="cotizacionproducto'+cotizacionproducto.id+'" data-product-id="'+safeAttrValue(cotizacionproducto.productos_id)+'" data-comment="'+safeAttrValue(cotizacionproducto.comentario)+'">'+
                         '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 rounded-l-lg border-b-1"><p class="text-center text-gray-900 whitespace-no-wrap">'+i+'</p></td>'+
                         '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1"><p class="text-center text-gray-900 whitespace-no-wrap"><input type="text" class="w-full ergo-field-input ergo-disabled" id="descripcion'+cotizacionproducto.id+'" value="'+descripcion+'" onchange="actualizarCotizacionProducto('+cotizacionproducto.id+')"/></p>' + selectorProveedorCotizado(cotizacionproducto) + '</td>'+
                         '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1"><p class="text-center text-gray-900 whitespace-no-wrap"><input type="text" class="w-full ergo-field-input" id="stock'+cotizacionproducto.id+'" value="'+stock+'" oninput="programarActualizacionCotizacionProducto('+cotizacionproducto.id+');"/></p></td>'+
@@ -643,45 +646,9 @@
     }
     
     //COPIAR
-    function copiarCotizacion(id) { 
-        var cotizaciones_id=id;
-        var oportunidades_id=id;
-        $.ajax({
-            type: "post",
-            url: "/copyCotizacion",
-            data: {
-                '_token': $('input[name=_token]').val(),
-                'cotizaciones_id': cotizaciones_id,
-                'oportunidades_id': oportunidades_id,
-            },
-            //dataType: "dataType",
-            success: function (response) {
-                if (response.state==1) {
-                    toastr.success(response.message);
-                    //$('#productos_id').val('-SELECCIONAR-').attr("selected:selected");
-                    var i=0;
-                    var oportunidades = response.oportunidades;
-                    var listaOportunidad = oportunidades.map(function (oportunidad) {
-                        i++;
-                        return '<tr class="ergo-border-top-width"id="oportunidad-'+oportunidad.id+'">'+
-                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 rounded-l-lg border-b-1 ergo-bg-white" ><p class="text-center text-gray-900 whitespace-no-wrap">'+i+'</p></td>'+
-                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 rounded-l-lg border-b-1 ergo-bg-white" ><p class="text-center text-gray-900 whitespace-no-wrap">'+oportunidad.numero+'</p></td>'+
-                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-left text-gray-900 whitespace-no-wrap">'+oportunidad.razon_social+'</p></td>'+
-                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap">'+oportunidad.descripcion+'</p></td>'+
-                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap">'+oportunidad.created_at+'</p></td>'+
-                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap">'+oportunidad.estado+'</p></td>'+
-                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap"><button class="mr-4" onclick="abrirCotizacion('+oportunidad.id+');"><i class="fi fi-rr-eye"></i></button>  <button class="ml-4" onclick="eliminarOportunidad('+oportunidad.id+');"><i class="fi fi-rr-trash"></i></button><button class="ml-4" onclick="copiarCotizacion('+oportunidad.id +');"><i class="fi fi-rr-duplicate"></i></button></p></td>'+
-                                '</tr>';
-                    });
-                    $("#listaCotizaciones").html(listaOportunidad);
-                    abrirCotizacion(response.cotizacion.id);
-                }else{
-                    toastr.success(response.error);
-                }
-            }
-        });
+    function copiarCotizacion(cotizacionId) {
+        window.location.assign('/Cotizaciones/copiar/' + encodeURIComponent(cotizacionId));
     }
-
     //CREAR
     $(document).on('click','#btnNuevaCotizacion',function(){
         console.log('click en btn nueva cotizacion');
@@ -709,7 +676,7 @@
         var formas_pago_id = $("#formas_pago_id").val();
         var ejecutiva_ventas_id = $("#ejecutiva_ventas_id").val();
         console.log(monedas_id);
-        $.ajax({
+        ($.technologyRequest || $.ajax)({
             type: "post",
             url: "/storeCotizacion",
             data: {
@@ -777,6 +744,7 @@
     });
 
     function actualizarCotizacion() { 
+        if (document.querySelector('[data-quotation-copy]')) return guardarCopiaCotizacion();
         var cotizaciones_id = $("#cotizaciones_id").val();
         var oportunidades_id = $('#preview_oportunidad_id').length ? $('#preview_oportunidad_id').val() : cotizaciones_id;
         var clientes_id = $("#clientes_id").val();
@@ -787,7 +755,7 @@
         var formas_pago_id = $("#formas_pago_id").val();
         var ejecutiva_ventas_id = $("#ejecutiva_ventas_id").val();
         console.log(monedas_id);
-        $.ajax({
+        ($.technologyRequest || $.ajax)({
             type: "post",
             url: "/updateCotizacion",
             data: {
@@ -818,7 +786,7 @@
                                     '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap">'+oportunidad.descripcion+'</p></td>'+
                                     '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap">'+oportunidad.created_at+'</p></td>'+
                                     '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap">'+oportunidad.estado+'</p></td>'+
-                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap"><button class="mr-4" onclick="abrirCotizacion('+oportunidad.id+');"><i class="fi fi-rr-eye"></i></button>  <button class="ml-4" onclick="eliminarOportunidad('+oportunidad.id+');"><i class="fi fi-rr-trash"></i></button><button class="ml-4" onclick="copiarCotizacion('+oportunidad.id +');"><i class="fi fi-rr-duplicate"></i></button></p></td>'+
+                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap"><button class="mr-4" onclick="abrirCotizacion('+oportunidad.id+');"><i class="fi fi-rr-eye"></i></button>  <button class="ml-4" onclick="eliminarOportunidad('+oportunidad.id+');"><i class="fi fi-rr-trash"></i></button><button class="ml-4" onclick="copiarCotizacion('+oportunidad.numero +');"><i class="fi fi-rr-duplicate"></i></button></p></td>'+
                                 '</tr>';
                     });
                     $("#listaCotizaciones").html(listaOportunidad);
@@ -841,7 +809,7 @@
                     text: 'Aceptar',
                     btnClass: 'btn-red',
                     action: function () {
-                        $.ajax({
+                        ($.technologyRequest || $.ajax)({
                             type: "post",
                             url: "/deleteCotizacion",
                             data: {
@@ -863,7 +831,7 @@
                                                     '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap">'+oportunidad.descripcion+'</p></td>'+
                                                     '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap">'+oportunidad.created_at+'</p></td>'+
                                                     '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap">'+oportunidad.estado+'</p></td>'+
-                                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap"><button class="mr-4" onclick="abrirCotizacion('+oportunidad.id+');"><i class="fi fi-rr-eye"></i></button>  <button class="ml-4" onclick="eliminarOportunidad('+oportunidad.id+');"><i class="fi fi-rr-trash"></i></button><button class="ml-4" onclick="copiarCotizacion('+oportunidad.id +');"><i class="fi fi-rr-duplicate"></i></button></p></td>'+
+                                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap"><button class="mr-4" onclick="abrirCotizacion('+oportunidad.id+');"><i class="fi fi-rr-eye"></i></button>  <button class="ml-4" onclick="eliminarOportunidad('+oportunidad.id+');"><i class="fi fi-rr-trash"></i></button><button class="ml-4" onclick="copiarCotizacion('+oportunidad.numero +');"><i class="fi fi-rr-duplicate"></i></button></p></td>'+
                                                 '</tr>';
                                     });
                                     $("#listaOportunidades").html(listaOportunidad);
@@ -922,7 +890,7 @@
                     text: 'Aceptar',
                     btnClass: 'btn-blue',
                     action: function () {
-                        $.ajax({
+                        ($.technologyRequest || $.ajax)({
                             type: "post",
                             url: "/sendCotizacion",
                             data: {
@@ -955,7 +923,7 @@
     });
     
     function ordenVenta() {
-        $.ajax({
+        ($.technologyRequest || $.ajax)({
             type: "post",
             url: "/formOrdenVenta",
             data: {
@@ -994,7 +962,7 @@
                                     if (orderModal.savingOrder) return false;
                                     orderModal.savingOrder = true;
                                     orderModal.$$formSubmit.prop('disabled', true);
-                                    $.ajax({
+                                    ($.technologyRequest || $.ajax)({
                                         type: "post",
                                         url: "/storeOrdenVenta",
                                         dataType: "json",
@@ -1136,7 +1104,7 @@
 
         isAddingCotizacionProducto = true;
 
-        $.ajax({
+        ($.technologyRequest || $.ajax)({
             type: "post",
             url: "/storeCotizacionProducto",
             data: {
@@ -1184,7 +1152,7 @@
         var id = $(this).attr("data-type");
        var orden_venta_id=$('#orden_venta_id').val();
         var estados_id=$('#estados_id').val();
-        $.ajax({
+        ($.technologyRequest || $.ajax)({
             type: "post",
             url: "/updateOrdenVenta",
             data: {
@@ -1258,6 +1226,7 @@
     }
 
     function guardarActualizacionCotizacionProducto(id, version) {
+        if (!$('#cotizacionproducto' + id).length) return;
         if (cotizacionProductoSaving[id]) {
             programarActualizacionCotizacionProducto(id);
             return;
@@ -1269,13 +1238,14 @@
         }
 
         cotizacionProductoSaving[id] = true;
-        $.ajax({
+        ($.technologyRequest || $.ajax)({
             type: 'post',
             url: '/updateCotizacionProducto',
             data: {
                 _token: getCsrfToken(),
                 cotizacionesproducto_id: id,
                 cotizaciones_id: cotizacionesId,
+                descripcion_producto: $('#descripcion' + id).val(),
                 stock: $('#stock' + id).val(),
                 cantidad: numeroCotizacionProducto('#cantidad' + id),
                 costo: numeroCotizacionProducto('#costo' + id),
@@ -1298,248 +1268,77 @@
 
     //ELIMINAR
     function eliminarCotizacionProducto(id) {
-        var cotizaciones_id=$('#cotizaciones_id').val();
         $.confirm({
-            title: 'Eliminar',
-            content: '¿Esta seguro de eliminar la el producto seleccionada?',
-            type: 'red',
-            typeAnimated: true,
+            title: 'Eliminar', content: '¿Esta seguro de eliminar la el producto seleccionada?',
+            type: 'red', typeAnimated: true,
             buttons: {
                 formSubmit: {
-                    text: 'Aceptar',
-                    btnClass: 'btn-red',
+                    text: 'Aceptar', btnClass: 'btn-red',
                     action: function () {
-                        $.ajax({
-                            type: "post",
-                            url: "/deleteCotizacionProducto",
-                            data: {
-                                '_token': $('input[name=_token]').val(),
-                                'id': id,
-                                'cotizaciones_id': cotizaciones_id
-                            },
-                            //dataType: "dataType",
+                        var dialog = this;
+                        dialog.$$formSubmit.prop('disabled', true);
+                        ($.technologyRequest || $.ajax)({
+                            type: 'post', url: '/deleteCotizacionProducto',
+                            data: { _token: getCsrfToken(), id: id, cotizaciones_id: $('#cotizaciones_id').val() },
                             success: function (response) {
-                                /*if (response.state==1) {
-                                    toastr.success(response.message);
-                                    var i=0;
-                                    var cotizacionesproductos = response.cotizacionesproductos;
-                                    var cantidad=0;
-                                    var costo=0;
-                                    var margen=0;
-                                    var precio=0;
-                                    var importe=0;
-                                    var stock="";
-                                    var listaCotizacionProducto = cotizacionesproductos.map(function (cotizacionproducto) {
-                                        i++;
-                                        if(cotizacionproducto.cantidad!=null || cotizacionproducto.cantidad!=''){
-                                            cantidad=cotizacionproducto.cantidad;
-                                        }
-                                        
-                                        if(cotizacionproducto.costo!=null || cotizacionproducto.costo!=''){
-                                            costo=cotizacionproducto.costo;
-                                        }
-                                        
-                                        if(cotizacionproducto.margen_ganancia!=null || cotizacionproducto.margen_ganancia!=''){
-                                            margen=cotizacionproducto.margen_ganancia;
-                                        }
-                                        
-                                        if(cotizacionproducto.precio!=null || cotizacionproducto.precio!=''){
-                                            precio=cotizacionproducto.precio;
-                                        }
-                                        
-                                        if(cotizacionproducto.importe_subtotal!=null || cotizacionproducto.importe_subtotal!=''){
-                                            importe=cotizacionproducto.importe_subtotal;
-                                        }
-                            
-                                        if(cotizacionproducto.stock!=null || cotizacionproducto.stock!=''){
-                                            stock=cotizacionproducto.stock;
-                                        }
-
-                                        return '<tr class="ergo-border-top-width tr-ergo ergo-hover-row" id="cotizacionproducto'+cotizacionproducto.id+'">'+
-                                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 rounded-l-lg border-b-1 ergo-bg-white" ><p class="text-center text-gray-900 whitespace-no-wrap">'+i+'</p></td>'+
-                                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap"><input type="text" class="w-full ergo-disabled" style="background: #e7e7e7" value="'+cotizacionproducto.descripcion_producto+'"/></p></td>'+
-                                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap"><input type="text" class="w-full" style="background: #e7e7e7" id="stock'+cotizacionproducto.id+'" value="'+stock+'" oninput="actualizarCotizacionProducto('+cotizacionproducto.id+');"/></p></td>'+
-                                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap"><input type="number" class="w-full" style="background: #e7e7e7" id="cantidad'+cotizacionproducto.id+'" value="'+cantidad+'" oninput="calcularPrecioCotizacionProducto('+cotizacionproducto.id+');"/></p></td>'+
-                                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap"><input type="number" class="w-full" style="background: #e7e7e7" id="costo'+cotizacionproducto.id+'" value="'+costo+'" oninput="calcularPrecioCotizacionProducto('+cotizacionproducto.id+');"/></p></td>'+
-                                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap"><input type="number" class="w-full" style="background: #e7e7e7" id="margen'+cotizacionproducto.id+'" value="'+margen+'" oninput="calcularPrecioCotizacionProducto('+cotizacionproducto.id+');"/></p></td>'+
-                                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap"><input type="number" class="w-full" style="background: #e7e7e7" id="precio'+cotizacionproducto.id+'" value="'+precio+'" onchange="calcularMargenCotizacionProducto('+cotizacionproducto.id+')"/></p></td>'+
-                                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap"><input type="number" class="w-full " style="background: #e7e7e7" id="importe'+cotizacionproducto.id+'" value="'+importe+'" onchange="calcularImporteCotizacionProducto('+cotizacionproducto.id+')"/></p></td>'+
-                                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap">'+
-                                                        '<button class="ergo-icon-btn" onclick="actualizarCotizacionProducto('+cotizacionproducto.id+');"><i class="fi fi-rr-disk"></i></button>'+
-                                                        '<button class="ergo-icon-btn" onclick="comentarCotizacionProducto('+cotizacionproducto.id+');"><i class="fi fi-rr-comment-alt"></i></button>'+
-                                                        '<button class="ergo-icon-btn ergo-icon-btn-danger" onclick="eliminarCotizacionProducto('+cotizacionproducto.id+');"><i class="fi fi-rr-trash"></i></button>'+
-                                                    '</p></td>'+
-                                                '</tr>';
-                                    });
-                                    $("#listaCotizacionesProductos").html(renderCotizacionProductosRows(cotizacionesproductos));
-                                }else{
-                                    toastr.success(response.error);
-                                }*/
-                                if (response.state==1) {
-                                    //toastr.success(response.message);
-                                    var i=0;
-                                    var cotizacionesproductos = response.cotizacionesproductos;
-                                    var cantidad=0;
-                                    var costo=0;
-                                    var margen=0;
-                                    var precio=0;
-                                    var importe=0;
-                                    var stock="";
-                                    var listaCotizacionProducto = cotizacionesproductos.map(function (cotizacionproducto) {
-                                        i++;
-                                        if(cotizacionproducto.cantidad!=null || cotizacionproducto.cantidad!=''){
-                                            cantidad=cotizacionproducto.cantidad;
-                                        }
-                                        
-                                        if(cotizacionproducto.costo!=null || cotizacionproducto.costo!=''){
-                                            costo=cotizacionproducto.costo;
-                                        }
-                                        
-                                        if(cotizacionproducto.margen_ganancia!=null || cotizacionproducto.margen_ganancia!=''){
-                                            margen=cotizacionproducto.margen_ganancia;
-                                        }
-                                        
-                                        if(cotizacionproducto.precio!=null || cotizacionproducto.precio!=''){
-                                            precio=cotizacionproducto.precio;
-                                        }
-                                        
-                                        if(cotizacionproducto.importe_subtotal!=null || cotizacionproducto.importe_subtotal!=''){
-                                            importe=cotizacionproducto.importe_subtotal;
-                                        }
-                                        
-                                        if(cotizacionproducto.stock!=null || cotizacionproducto.stock!=''){
-                                            stock=cotizacionproducto.stock;
-                                        }
-
-                                        return '<tr class="ergo-border-top-width tr-ergo ergo-hover-row" id="cotizacionproducto'+cotizacionproducto.id+'">'+
-                                                '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 rounded-l-lg border-b-1 ergo-bg-white" ><p class="text-center text-gray-900 whitespace-no-wrap">'+i+'</p></td>'+
-                                                '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap"><input type="text" class="w-full ergo-disabled" style="background: #e7e7e7" value="'+cotizacionproducto.descripcion_producto+'"/></p></td>'+
-                                                '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap"><input type="text" class="w-full" style="background: #e7e7e7" id="stock'+cotizacionproducto.id+'" value="'+stock+'" oninput="actualizarCotizacionProducto('+cotizacionproducto.id+');"/></p></td>'+
-                                                '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap"><input type="number" class="w-full" style="background: #e7e7e7" id="cantidad'+cotizacionproducto.id+'" value="'+cantidad+'" oninput="calcularPrecioCotizacionProducto('+cotizacionproducto.id+');"/></p></td>'+
-                                                '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap"><input type="number" class="w-full" style="background: #e7e7e7" id="costo'+cotizacionproducto.id+'" value="'+costo+'" oninput="calcularPrecioCotizacionProducto('+cotizacionproducto.id+');"/></p></td>'+
-                                                '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap"><input type="number" class="w-full" style="background: #e7e7e7" id="margen'+cotizacionproducto.id+'" value="'+margen+'" oninput="calcularPrecioCotizacionProducto('+cotizacionproducto.id+');"/></p></td>'+
-                                                '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap"><input type="number" class="w-full" style="background: #e7e7e7" id="precio'+cotizacionproducto.id+'" value="'+precio+'" onchange="calcularMargenCotizacionProducto('+cotizacionproducto.id+')"/></p></td>'+
-                                                '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap"><input type="number" class="w-full" style="background: #e7e7e7" id="importe'+cotizacionproducto.id+'" value="'+importe+'" onchange="calcularImporteCotizacionProducto('+cotizacionproducto.id+')"/></p></td>'+
-                                                '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap">'+
-                                                    '<button class="ergo-icon-btn" onclick="actualizarCotizacionProducto('+cotizacionproducto.id+');"><i class="fi fi-rr-disk"></i></button>'+
-                                                    '<button class="ergo-icon-btn" onclick="comentarCotizacionProducto('+cotizacionproducto.id+');"><i class="fi fi-rr-comment-alt"></i></button>'+
-                                                    '<button class="ergo-icon-btn ergo-icon-btn-danger" onclick="eliminarCotizacionProducto('+cotizacionproducto.id+');"><i class="fi fi-rr-trash"></i></button>'+
-                                                '</p></td>'+
-                                            '</tr>';
-                                    });
-                                    $("#listaCotizacionesProductos").html(renderCotizacionProductosRows(cotizacionesproductos));
-                                }else{
-                                    toastr.success(response.error);
-                                }
-                            }
+                                if (response.state !== 1) { toastr.error(response.error || 'No se pudo eliminar el producto.'); return; }
+                                clearTimeout(cotizacionProductoTimers[id]);
+                                $('#cotizacionproducto' + id).remove();
+                                $('#listaCotizacionesProductos tr').each(function (index) { $(this).find('td:first p').text(index + 1); });
+                                toastr.success(response.message);
+                                dialog.close();
+                            },
+                            error: function (xhr) { toastr.error(xhr.responseJSON && xhr.responseJSON.message || 'No se pudo eliminar el producto.'); },
+                            complete: function () { dialog.$$formSubmit.prop('disabled', false); }
                         });
+                        return false;
                     }
                 },
-                cancel: function () {
-                    //close
-                },
+                cancel: function () {}
             }
         });
     }
-
     //COMENTAR
     function comentarCotizacionProducto(id) {
-        var cotizaciones_id=$('#cotizaciones_id').val();
+        var $row = $('#cotizacionproducto' + id);
         $.confirm({
             title: 'Agregar Comentario',
             content: '<form><label>Comentario</label><textarea id="comentario'+id+'" class="ergo-field-textarea" rows="4" placeholder="Escribe un comentario"></textarea></form>',
-            type: 'blue',
-            typeAnimated: true,
+            type: 'blue', typeAnimated: true,
+            onContentReady: function () { this.$content.find('textarea').val($row.attr('data-comment') || ''); },
             buttons: {
                 formSubmit: {
-                    text: 'Aceptar',
-                    btnClass: 'btn-blue',
+                    text: 'Aceptar', btnClass: 'btn-blue',
                     action: function () {
-                        var comentario = $("#comentario"+id).val();
-                        $.ajax({
-                            type: "post",
-                            url: "/comentCotizacionProducto",
-                            data: {
-                                '_token': $('input[name=_token]').val(),
-                                'id': id,
-                                'comentario': comentario
-                            },
-                            //dataType: "dataType",
+                        var dialog = this;
+                        var comment = this.$content.find('textarea').val();
+                        dialog.$$formSubmit.prop('disabled', true);
+                        ($.technologyRequest || $.ajax)({
+                            type: 'post', url: '/comentCotizacionProducto',
+                            data: { _token: getCsrfToken(), id: id, cotizaciones_id: $('#cotizaciones_id').val(), comentario: comment },
                             success: function (response) {
-                                if (response.state==1) {
-                                    toastr.success(response.message);
-                                    var i=0;
-                                    var cotizacionesproductos = response.cotizacionesproductos;
-                                    var cantidad=0;
-                                    var costo=0;
-                                    var margen=0;
-                                    var precio=0;
-                                    var importe=0;
-                                    var stock="";
-                                    var listaCotizacionProducto = cotizacionesproductos.map(function (cotizacionproducto) {
-                                        i++;
-                                        if(cotizacionproducto.cantidad!=null || cotizacionproducto.cantidad!=''){
-                                            cantidad=cotizacionproducto.cantidad;
-                                        }
-                                        
-                                        if(cotizacionproducto.costo!=null || cotizacionproducto.costo!=''){
-                                            costo=cotizacionproducto.costo;
-                                        }
-                                        
-                                        if(cotizacionproducto.margen_ganancia!=null || cotizacionproducto.margen_ganancia!=''){
-                                            margen=cotizacionproducto.margen_ganancia;
-                                        }
-                                        
-                                        if(cotizacionproducto.precio!=null || cotizacionproducto.precio!=''){
-                                            precio=cotizacionproducto.precio;
-                                        }
-                                        
-                                        if(cotizacionproducto.importe_subtotal!=null || cotizacionproducto.importe_subtotal!=''){
-                                            importe=cotizacionproducto.importe_subtotal;
-                                        }
-                            
-                                        if(cotizacionproducto.stock!=null || cotizacionproducto.stock!=''){
-                                            stock=cotizacionproducto.stock;
-                                        }
-
-                                        return '<tr class="ergo-border-top-width tr-ergo ergo-hover-row" id="cotizacionproducto'+cotizacionproducto.id+'">'+
-                                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 rounded-l-lg border-b-1 ergo-bg-white" ><p class="text-center text-gray-900 whitespace-no-wrap">'+i+'</p></td>'+
-                                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap"><input type="text" class="w-full ergo-disabled" style="background: #e7e7e7" value="'+cotizacionproducto.descripcion_producto+'"/></p></td>'+
-                                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap"><input type="text" class="w-full" style="background: #e7e7e7" id="stock'+cotizacionproducto.id+'" value="'+stock+'" oninput="actualizarCotizacionProducto('+cotizacionproducto.id+');"/></p></td>'+
-                                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap"><input type="number" class="w-full" style="background: #e7e7e7" id="cantidad'+cotizacionproducto.id+'" value="'+cantidad+'" oninput="calcularPrecioCotizacionProducto('+cotizacionproducto.id+');"/></p></td>'+
-                                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap"><input type="number" class="w-full" style="background: #e7e7e7" id="costo'+cotizacionproducto.id+'" value="'+costo+'" oninput="calcularPrecioCotizacionProducto('+cotizacionproducto.id+');"/></p></td>'+
-                                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap"><input type="number" class="w-full" style="background: #e7e7e7" id="margen'+cotizacionproducto.id+'" value="'+margen+'" oninput="calcularPrecioCotizacionProducto('+cotizacionproducto.id+');"/></p></td>'+
-                                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap"><input type="number" class="w-full" style="background: #e7e7e7" id="precio'+cotizacionproducto.id+'" value="'+precio+'" onchange="calcularMargenCotizacionProducto('+cotizacionproducto.id+')"/></p></td>'+
-                                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap"><input type="number" class="w-full" style="background: #e7e7e7" id="importe'+cotizacionproducto.id+'" value="'+importe+'" onchange="calcularImporteCotizacionProducto('+cotizacionproducto.id+')"/></p></td>'+
-                                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap">'+
-                                                        '<button class="ergo-icon-btn" onclick="actualizarCotizacionProducto('+cotizacionproducto.id+');"><i class="fi fi-rr-disk"></i></button>'+
-                                                        '<button class="ergo-icon-btn" onclick="comentarCotizacionProducto('+cotizacionproducto.id+');"><i class="fi fi-rr-comment-alt"></i></button>'+
-                                                        '<button class="ergo-icon-btn ergo-icon-btn-danger" onclick="eliminarCotizacionProducto('+cotizacionproducto.id+');"><i class="fi fi-rr-trash"></i></button>'+
-                                                    '</p></td>'+
-                                                '</tr>';
-                                    });
-                                    console.log(listaCotizacionProducto);
-                                    $("#listaCotizacionesProductos").html(renderCotizacionProductosRows(cotizacionesproductos));
-                                }else{
-                                    toastr.success(response.error);
-                                }
-                            }
+                                if (response.state !== 1) { toastr.error(response.error || 'No se pudo guardar el comentario.'); return; }
+                                // Updating one comment must never replace or reorder the product inputs.
+                                $row.attr('data-comment', comment || '');
+                                toastr.success(response.message);
+                                dialog.close();
+                            },
+                            error: function (xhr) { toastr.error(xhr.responseJSON && xhr.responseJSON.message || 'No se pudo guardar el comentario.'); },
+                            complete: function () { dialog.$$formSubmit.prop('disabled', false); }
                         });
+                        return false;
                     }
                 },
-                cancel: function () {
-                    //close
-                },
+                cancel: function () {}
             }
         });
     }
-
     //MOSTRAR
     function mostrarCotizacion(id){
         $("#nuevascotizaciones").removeClass("hidden");
         $("#cotizaciones").addClass("hidden");
         $("#cotizaciones_id").val(id);
-        $.ajax({
+        ($.technologyRequest || $.ajax)({
             type: "post",
             url: "/showCotizacionProducto",
             data: {
@@ -1583,7 +1382,7 @@
                                 stock=cotizacionproducto.stock;
                             }
 
-                            return '<tr class="ergo-border-top-width tr-ergo ergo-hover-row" id="cotizacionproducto'+cotizacionproducto.id+'">'+
+                            return '<tr class="ergo-border-top-width tr-ergo ergo-hover-row" id="cotizacionproducto'+cotizacionproducto.id+'" data-product-id="'+safeAttrValue(cotizacionproducto.productos_id)+'" data-comment="'+safeAttrValue(cotizacionproducto.comentario)+'">'+
                                         '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 rounded-l-lg border-b-1 ergo-bg-white" ><p class="text-center text-gray-900 whitespace-no-wrap">'+i+'</p></td>'+
                                         '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap"><input type="text" class="w-full ergo-disabled" style="background: #e7e7e7" value="'+cotizacionproducto.descripcion_producto+'"/></p></td>'+
                                         '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap"><input type="text" class="w-full" style="background: #e7e7e7" id="stock'+cotizacionproducto.id+'" value="'+stock+'" oninput="actualizarCotizacionProducto('+cotizacionproducto.id+');"/></p></td>'+
@@ -1606,3 +1405,35 @@
             }
         });
     }
+
+    var savingQuotationCopy = false;
+    function guardarCopiaCotizacion() {
+        if (savingQuotationCopy || isAddingCotizacionProducto) return;
+        var root = document.querySelector('[data-quotation-copy]');
+        var lines = Array.from(root.querySelectorAll('#listaCotizacionesProductos tr[id^="cotizacionproducto"]')).map(function (row) {
+            var id = Number(row.id.replace('cotizacionproducto', ''));
+            return { id: id, productos_id: row.dataset.productId ? Number(row.dataset.productId) : null,
+                descripcion_producto: $('#descripcion' + id).val(), stock: $('#stock' + id).val(),
+                cantidad: numeroCotizacionProducto('#cantidad' + id), costo: numeroCotizacionProducto('#costo' + id),
+                margen_ganancia: numeroCotizacionProducto('#margen' + id), precio: numeroCotizacionProducto('#precio' + id),
+                proveedores_id: $('#proveedorcotizado' + id).val() || null, comentario: row.dataset.comment || null };
+        });
+        var header = {};
+        ['descripcion', 'clientes_id', 'contactos_id', 'monedas_id', 'formas_pago_id', 'ejecutiva_ventas_id'].forEach(function (field) { header[field] = $('#' + field).val() || null; });
+        savingQuotationCopy = true;
+        $('#btnActualizarCotizacion,#btnCancelarCopiaCotizacion').prop('disabled', true);
+        ($.technologyRequest || $.ajax)({
+            type: 'POST', url: '/copyCotizacion', data: { header: header, lineas: lines },
+            success: function (response) { if (response.url) window.location.assign(response.url); },
+            error: function (xhr) {
+                var response = xhr.responseJSON || {};
+                toastr.error(response.errors ? Object.values(response.errors).flat().join(' ') : (response.message || 'No se pudo guardar la nueva cotización.'));
+            },
+            complete: function () { savingQuotationCopy = false; $('#btnActualizarCotizacion,#btnCancelarCopiaCotizacion').prop('disabled', false); }
+        });
+    }
+    $(document).on('click', '#btnCancelarCopiaCotizacion', function () {
+        Object.keys(cotizacionProductoTimers).forEach(function (id) { clearTimeout(cotizacionProductoTimers[id]); });
+        var root = document.querySelector('[data-quotation-copy]');
+        window.Livewire.find(root.getAttribute('wire:id')).call('cancel');
+    });

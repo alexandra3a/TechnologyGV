@@ -10,7 +10,7 @@ function browser(module, input) {
     const requests = [];
     const timers = new Map();
     let timerId = 0;
-    const document = {};
+    const document = { querySelector: () => null };
     const table = module === 'OrdenVenta' ? '#listaOrdenVenta' : '#tabla' + module;
     const $ = selector => ({
         length: selector === table ? 1 : 0,

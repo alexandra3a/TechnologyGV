@@ -92,6 +92,7 @@ class CotizacionesProductosController extends Controller
         $data = $request->validate([
             'cotizacionesproducto_id' => ['required', 'integer'],
             'cotizaciones_id' => ['required', 'integer'],
+            'descripcion_producto' => ['sometimes', 'nullable', 'string', 'max:10000'],
             'stock' => ['nullable', 'string', 'max:255'],
             'cantidad' => ['nullable', 'numeric', 'min:0'],
             'costo' => ['nullable', 'numeric', 'min:0'],
@@ -114,6 +115,7 @@ class CotizacionesProductosController extends Controller
         $importe_total = round(($importe_sub+$importe_igv),2);
         $cotizacion->cantidad = $cantidad;
         $cotizacion->stock = $stock;
+        if (array_key_exists('descripcion_producto', $data)) $cotizacion->descripcion_producto = $data['descripcion_producto'];
         $cotizacion->costo = $costo;
         if (array_key_exists('proveedores_id', $data)) $cotizacion->proveedores_id = $data['proveedores_id'];
         $cotizacion->margen_ganancia = $margen;
@@ -160,28 +162,30 @@ class CotizacionesProductosController extends Controller
         $message='El registro del producto fue actualiza con éxito!!';
         $error='Error al actualizar producto...';
 
-        $cotizacion= CotizacionesProductos::find($request->id);
+        $request->validate(['id' => 'required|integer', 'cotizaciones_id' => 'required|integer', 'comentario' => 'nullable|string|max:5000']);
+        $cotizacion = CotizacionesProductos::where('cotizaciones_id', $request->cotizaciones_id)->where('state', 1)->findOrFail($request->id);
         $cotizacion->comentario = $request->comentario;
         $cotizacion->state = 1;
         $cotizacion->updated_by = Auth::user()->id;
         //$cotizacion->created_at = Carbon::now();
         $cotizacion->save();
 
-        $cotizacionesproductos=CotizacionesProductos::where('cotizaciones_id',$cotizacion->cotizaciones_id)->where('state',1)->get();
+        $cotizacionesproductos = $cotizacion->Cotizaciones->ProductosActivos;
         $state=1;
         
-        return response()->json(['message'=>$message, 'error'=>$error, 'cotizacionesproductos'=>$cotizacionesproductos, 'state'=>$state]);
+        return response()->json(['message'=>$message, 'error'=>$error, 'cotizacionproducto'=>$cotizacion, 'cotizacionesproductos'=>$cotizacionesproductos, 'state'=>$state]);
 	}
 
 	public function delete(Request $request){
         $message='La oportunidad fue eliminada!!';
         $error='Error al eliminar oportunidad...';
 
-        $cotizacionproducto = CotizacionesProductos::find($request->id);
+        $request->validate(['id' => 'required|integer', 'cotizaciones_id' => 'required|integer']);
+        $cotizacionproducto = CotizacionesProductos::where('cotizaciones_id', $request->cotizaciones_id)->where('state', 1)->findOrFail($request->id);
         $cotizacionproducto->delete();
 
         $this->recalcularMonto($request->cotizaciones_id);
-        $cotizacionesproductos=CotizacionesProductos::where('cotizaciones_id',$request->cotizaciones_id)->where('state',1)->get();
+        $cotizacionesproductos = Cotizaciones::findOrFail($request->cotizaciones_id)->ProductosActivos;
         $state=1;
 
         return response()->json(['message'=>$message, 'error'=>$error, 'cotizacionesproductos'=>$cotizacionesproductos, 'state'=>$state]);

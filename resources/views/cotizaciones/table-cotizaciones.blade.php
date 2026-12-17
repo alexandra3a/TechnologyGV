@@ -17,6 +17,9 @@
         @endphp
         @isset($oportunidades)
             @forelse ($oportunidades as $o)
+                @php
+                    $copySource = $o->CotizacionesActivas->firstWhere('id', $o->id) ?? $o->CotizacionesActivas->first();
+                @endphp
                 <tr class="ergo-border-top-width tr-ergo ergo-hover-row" id="oportunidad-{{ $o->id }}">
                     <td class="ergo-table-cell text-center">{{ $i }}</td>
                     <td class="ergo-table-cell text-center ergo-table-cell-muted">{{ $o->id }}</td>
@@ -41,7 +44,7 @@
                             <button class="ergo-icon-btn ergo-icon-btn-danger" onclick="eliminarOportunidad({{ $o->id }});" title="Eliminar Cotizacion" type="button">
                                 <i class="fi fi-rr-trash"></i>
                             </button>
-                            <button class="ergo-icon-btn" onclick="copiarCotizacion({{ $o->id }});" title="Copiar Cotizacion" type="button">
+                            <button class="ergo-icon-btn" onclick="copiarCotizacion({{ $copySource?->id }});" title="Copiar Cotizacion" type="button" @disabled(!$copySource)>
                                 <i class="fi fi-rr-duplicate"></i>
                             </button>
                         </div>

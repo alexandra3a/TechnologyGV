@@ -53,7 +53,7 @@
         if ($accounts.length) displayBankAccount();
         if (!supplier) { $('#purchase-bank-status').text(''); return; }
         $('#purchase-bank-status').text('Cargando cuentas bancarias...');
-        supplierRequest = $.ajax({ url: '/Proveedores/' + encodeURIComponent(supplier) + '/datos-compra', dataType: 'json', data: currency ? { moneda_id: currency } : {} })
+        supplierRequest = ($.technologyRequest || $.ajax)({ url: '/Proveedores/' + encodeURIComponent(supplier) + '/datos-compra', dataType: 'json', data: currency ? { moneda_id: currency } : {} })
             .done(function (response) {
                 if (version !== supplierVersion) return;
                 (response.contactos || []).forEach(function (person) { $('#purchase-contact-options').append(new Option(person.nombre, person.nombre)); });
@@ -127,7 +127,7 @@
         clearTimeout(pendingTimer);
         if (pendingRequest) pendingRequest.abort();
         $('#purchase-pending-table').attr('aria-busy', 'true');
-        pendingRequest = $.ajax({ url: '/OrdenCompra/pendientes', dataType: 'json', data: { search: $('#purchase-pending-search').val(), page: page || 1 } })
+        pendingRequest = ($.technologyRequest || $.ajax)({ url: '/OrdenCompra/pendientes', dataType: 'json', data: { search: $('#purchase-pending-search').val(), page: page || 1 } })
             .done(function (response) {
                 if (version !== pendingVersion) return;
                 $('#purchase-pending-table').html(response.tabla);
@@ -196,7 +196,7 @@
         saving = true;
         $form.find('[type=submit]').prop('disabled', true);
         $('#purchase-errors').addClass('hidden').empty();
-        $.ajax({ type: 'POST', url: $form.attr('action'), dataType: 'json', headers: { Accept: 'application/json' }, data: payload })
+        ($.technologyRequest || $.ajax)({ type: 'POST', url: $form.attr('action'), dataType: 'json', headers: { Accept: 'application/json' }, data: payload })
             .done(function (response) {
                 if (response.state !== 1) { errors({ responseJSON: response }); return; }
                 toastr.success(response.message);
@@ -213,7 +213,7 @@
     });
     $(document).on('click', '#btnActualizarOrdenVenta', function () {
         var $button = $(this).prop('disabled', true);
-        $.ajax({ type: 'POST', url: '/updateOrdenVenta', dataType: 'json', data: {
+        ($.technologyRequest || $.ajax)({ type: 'POST', url: '/updateOrdenVenta', dataType: 'json', data: {
             _token: csrf(), orden_venta_id: $('#orden_venta_id').val(), estados_id: $('#estados_id').val()
         } }).done(function (response) { toastr.success(response.message || 'Orden actualizada.'); })
             .fail(function () { toastr.error('No se pudo actualizar la orden de venta.'); })

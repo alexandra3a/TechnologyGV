@@ -68,7 +68,7 @@
                         var celular = $('#celular').val();
                         var telefono = $('#telefono').val();
                         var empresas_id = $('#empresas_id').val();
-                        $.ajax({
+                        ($.technologyRequest || $.ajax)({
                             type: "post",
                             url: "/storePersona",
                             data: {
@@ -115,7 +115,7 @@
 
     //MOSTRAR
     function mostrarPersona(id){
-        $.ajax({
+        ($.technologyRequest || $.ajax)({
             type: "post",
             url: "/showPersona",
             data: {
@@ -149,7 +149,7 @@
 
     //LISTAR
     function listarPersona(empresas_id){
-        $.ajax({
+        ($.technologyRequest || $.ajax)({
             type: "post",
             url: "/listPersona",
             data: {
@@ -183,7 +183,7 @@
 
     //EDITAR
     function actualizarPersona(id) {
-        $.ajax({
+        ($.technologyRequest || $.ajax)({
             type: "post",
             url: "/showPersona",
             data: {
@@ -219,9 +219,9 @@
                         var correo = $('#correo').val();
                         var celular = $('#celular').val();
                         var telefono = $('#telefono').val();
-                        $.ajax({
+                        ($.technologyRequest || $.ajax)({
                             type: "post",
-                            url: "/updatePerson",
+                            url: "/updatePersona",
                             data: {
                                 '_token': $('input[name=_token]').val(),
                                 'id': id,
@@ -277,7 +277,7 @@
                     text: 'Aceptar',
                     btnClass: 'btn-red',
                     action: function () {
-                        $.ajax({
+                        ($.technologyRequest || $.ajax)({
                             type: "post",
                             url: "/deletePersona",
                             data: {
