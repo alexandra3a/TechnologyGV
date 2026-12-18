@@ -28,6 +28,9 @@
                         <span class="ergo-summary-label">Resumen</span>
                         <div class="ergo-summary-value">Operación activa</div>
                         <p class="ergo-summary-copy">Agrega productos con el buscador, ajusta precios desde la grilla y luego guarda o envia la cotización.</p>
+                        <div class="ergo-toolbar-actions mt-4">
+                            <a href="{{ route('cotizaciones') }}" class="ergo-btn-secondary">Volver al listado</a>
+                        </div>
                     </div>
                 </div>
 

@@ -774,24 +774,10 @@
             success: function (response) {
                 if (response.state==1) {
                     toastr.success(response.message);
-                    //$('#productos_id').val('-SELECCIONAR-').attr("selected:selected");
-                    var i=0;
-                    var oportunidades = response.oportunidades;
-                    var listaOportunidad = oportunidades.map(function (oportunidad) {
-                        i++;
-                        return '<tr class="ergo-border-top-width"id="oportunidad-'+oportunidad.id+'">'+
-                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 rounded-l-lg border-b-1 ergo-bg-white" ><p class="text-center text-gray-900 whitespace-no-wrap">'+i+'</p></td>'+
-                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 rounded-l-lg border-b-1 ergo-bg-white" ><p class="text-center text-gray-900 whitespace-no-wrap">'+oportunidad.numero+'</p></td>'+
-                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-left text-gray-900 whitespace-no-wrap">'+oportunidad.razon_social+'</p></td>'+
-                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap">'+oportunidad.descripcion+'</p></td>'+
-                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap">'+oportunidad.created_at+'</p></td>'+
-                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap">'+oportunidad.estado+'</p></td>'+
-                                    '<td class="px-3 py-3 text-sm tracking-wider border-gray-200 border-b-1 ergo-bg-white"  ><p class="text-center text-gray-900 whitespace-no-wrap"><button class="mr-4" onclick="abrirCotizacion('+oportunidad.id+');"><i class="fi fi-rr-eye"></i></button>  <button class="ml-4" onclick="eliminarOportunidad('+oportunidad.id+');"><i class="fi fi-rr-trash"></i></button><button class="ml-4" onclick="copiarCotizacion('+oportunidad.numero +');"><i class="fi fi-rr-duplicate"></i></button></p></td>'+
-                                '</tr>';
-                    });
-                    $("#listaCotizaciones").html(listaOportunidad);
+                    // Detail views have no listing. Let the listing renderer handle pagination.
+                    if ($('#listaCotizaciones').length) buscarCotizacion();
                 }else{
-                    toastr.success(response.error);
+                    toastr.error(response.error || 'No se pudo guardar la cotizacion.');
                 }
             }
         });

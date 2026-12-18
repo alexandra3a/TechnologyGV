@@ -32,35 +32,40 @@
                     <h3 class="ergo-panel-title">Datos del cliente</h3>
 
                     <div class="space-y-5">
-                        <div class="flex items-center justify-between gap-2">
-                            <div class="flex-1">
+                        <div>
+                            <label for="clientes_id_search" class="ergo-field-label">Empresa</label>
+                            <div class="flex items-center gap-2">
+                            <div class="flex-1 min-w-0">
                                 <livewire:components.searchable-select
                                     :key="'cotizacion-cliente-selector'"
-                                    label="Empresa"
+                                    label=""
                                     name="clientes_id"
                                     :options="$clienteOptions"
                                     placeholder="Selecciona una empresa"
                                     search-placeholder="Busca por RUC o razon social"
                                 />
                             </div>
-                            <a href="{{ route('clientes') }}" target="_blank" rel="noopener noreferrer" class="ergo-icon-btn" title="Registrar cliente">
+                            <button type="button" class="ergo-icon-btn js-open-register-modal" data-register-type="cliente" title="Registrar cliente" aria-label="Registrar cliente">
                                 <i class="fi fi-rr-plus"></i>
-                            </a>
+                            </button>
+                            </div>
                         </div>
 
                         <div>
-                            <div class="flex items-center justify-between gap-2">
-                                <label for="contactos_id" class="ergo-field-label">Contacto</label>
-                                <a href="{{ route('personas') }}" target="_blank" rel="noopener noreferrer" class="ergo-icon-btn" title="Registrar contacto">
-                                    <i class="fi fi-rr-plus"></i>
-                                </a>
-                            </div>
+                            <label for="contactos_id" class="ergo-field-label">Contacto</label>
+                            <div class="flex items-center gap-2">
+                            <div class="flex-1 min-w-0">
                             <select id="contactos_id" name="contactos_id" class="select-tailwind ergo-field-select" style="width: 100%" data-placeholder="Seleccione una persona..." data-allow-clear="false" title="Seleccione una persona...">
                                 <option value="">-SELECCIONAR-</option>
                                 @foreach($contactos as $contacto)
                                     <option value="{{ $contacto->id }}">{{ $contacto->id }}-{{ $contacto->nombres }} {{ $contacto->apellidos }}</option>
                                 @endforeach
                             </select>
+                            </div>
+                            <button type="button" class="ergo-icon-btn js-open-register-modal" data-register-type="contacto" title="Registrar contacto" aria-label="Registrar contacto">
+                                <i class="fi fi-rr-plus"></i>
+                            </button>
+                            </div>
                         </div>
 
                         <div>
